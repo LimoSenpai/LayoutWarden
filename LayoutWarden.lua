@@ -173,7 +173,7 @@ local function InitializeDatabase()
 end
 
 local function CreatePanel()
-    local panel = CreateFrame("Frame", "EditModeHubPanel", UIParent, "BackdropTemplate")
+    local panel = CreateFrame("Frame", "LayoutWardenPanel", UIParent, "BackdropTemplate")
     panel:SetSize(440, 410)
     panel:SetPoint("CENTER")
     panel:SetFrameStrata("DIALOG")
@@ -201,7 +201,7 @@ local function CreatePanel()
 
     local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", 20, -18)
-    title:SetText("Edit Mode Hub")
+    title:SetText("LayoutWarden")
     title:SetTextColor(COLORS.text[1], COLORS.text[2], COLORS.text[3])
 
     CreateCloseButton(panel)
@@ -399,10 +399,11 @@ eventFrame:RegisterEvent("PLAYER_LOGIN")
 eventFrame:SetScript("OnEvent", function()
     InitializeDatabase()
     addon.panel = CreatePanel()
-    table.insert(UISpecialFrames, "EditModeHubPanel")
+    table.insert(UISpecialFrames, "LayoutWardenPanel")
 
-    SLASH_EDITMODEHUB1 = "/editmodehub"
-    SLASH_EDITMODEHUB2 = "/emhub"
-    SlashCmdList.EDITMODEHUB = TogglePanel
-    print("|cff66ccffEdit Mode Hub|r loaded. Type /emhub to open the addon list.")
+    SLASH_LAYOUTWARDEN1 = "/layoutwarden"
+    SLASH_LAYOUTWARDEN2 = "/editmodehub"
+    SLASH_LAYOUTWARDEN3 = "/emhub"
+    SlashCmdList.LAYOUTWARDEN = TogglePanel
+    print("|cff66ccffLayoutWarden|r loaded. Type /layoutwarden to open the addon list.")
 end)
