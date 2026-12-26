@@ -1,0 +1,12 @@
+## Interface: 120107
+## Title: Edit Mode Hub
+## IconTexture: Interface\AddOns\EditModeHub\icon.tga
+## Notes: Coordinate supported addon edit modes from one panel.
+## Author: Edit Mode Hub
+## Version: 0.1.0
+## Category: LimoUI Suit
+## Category-enUS: LimoUI Suit
+## SavedVariables: EditModeHubDB
+
+Integrations.lua
+EditModeHub.lua
