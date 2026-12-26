@@ -86,4 +86,8 @@ check("a second click closes Settings", not settings.shown)
 
 c = Client("EditModeHubDB = { matchEllesmere = false }", ellesmere=True)
 check("with the look turned off EllesmereUI is not asked", c.g.skin is None and c.panel.settingsButton is not None)
+c.toggle()
+check("the panel still opens then", c.panel.shown)
+c.click(c.panel.settingsButton)
+check("and Settings can turn the look on again", c.ns.settingsWindow.switch.points.RIGHT is not None)
 finish()

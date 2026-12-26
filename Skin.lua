@@ -21,7 +21,8 @@ function addon.GetAccent()
     if skin then
         return skin.GetAccentColor()
     end
-    return C_ClassColor.GetClassColor(select(2, UnitClass("player"))):GetRGB()
+    local _, class = UnitClass("player") -- A third value would be taken for a tint
+    return C_ClassColor.GetClassColor(class):GetRGB()
 end
 
 -- Runs now, and again whenever the accent changes.
