@@ -1,0 +1,93 @@
+from wow import Client, check, finish
+
+rgb = lambda t: [round(v, 2) for v in list(t.values())[:3]]
+status = lambda c, name: c.card(name).status.text
+SELECTED = 'EditModeHubDB = { selected = { blizzard = true, exwind = true, ["northern-sky"] = true, kira = true } }'
+
+# The game's own look, without EllesmereUI
+c = Client(SELECTED)
+g, panel = c.g, c.panel
+check("new and old commands work", [g.SLASH_LAYOUTWARDEN1, g.SLASH_LAYOUTWARDEN2, g.SLASH_LAYOUTWARDEN3] == ["/layoutwarden", "/editmodehub", "/emhub"])
+check("starts closed and does nothing in the background", not panel.shown and g.tick() == 0)
+c.toggle()
+check("the command opens the panel", panel.shown)
+check("Escape closes the panel", "LayoutWardenPanel" in list(g.UISpecialFrames.values()))
+names = [card.name.text for card in c.cards()]
+check("installed addons come first", names == ["Blizzard Edit Mode", "ExwindTools", "Northern Sky Raid Tools", "EllesmereUI", "KiraUI-Plugin"], names)
+check("a missing addon says so and has no checkbox", status(c, "KiraUI-Plugin") == "Not installed" and not c.card("KiraUI-Plugin").check.parent.shown)
+check("a missing addon can't be selected", c.card("KiraUI-Plugin").scripts.OnClick is None and not c.card("KiraUI-Plugin").selected)
+check("names fit on their cards", all(k.name.GetStringWidth(k.name) + 44 <= k.w for k in c.cards()))
+last = c.cards()[-1]
+check("the last card ends above the buttons", -last.points.TOPLEFT[2] + last.h < panel.h - 14 - 22, panel.h)
+check("the accent is the class color", rgb(c.card("ExwindTools").check.color) == [0.67, 0.83, 0.45])
+check("no settings without EllesmereUI", panel.settingsButton is None)
+
+c.click(panel.closeButton)
+check("Close on a fresh login opens nothing", not (g.blizzardOpen or g.exwindOpen or g.nsrtOpen))
+c.click(panel.openButton)
+check("Open opens all selected", g.blizzardOpen and g.exwindOpen and g.nsrtOpen)
+g.runTimers()
+check("the panel comes back after Blizzard's edit mode", panel.shown and status(c, "Blizzard Edit Mode") == "Open")
+g.exwindOpen = False
+g.tick()
+check("closing Exwind elsewhere is noticed", status(c, "ExwindTools") == "Closed")
+c.click(panel.closeButton)
+check("Close closes all and reopens nothing", not (g.blizzardOpen or g.exwindOpen or g.nsrtOpen))
+
+exwind = c.card("ExwindTools")
+c.click(exwind)
+check("a click clears the card and is saved", not exwind.selected and not exwind.check.shown and g.EditModeHubDB.selected.exwind is False)
+c.click(panel.openButton)
+check("a cleared addon stays closed", not g.exwindOpen and g.nsrtOpen)
+g.runTimers()
+c.click(panel.closeButton)
+
+height = panel.h
+g.combat = True
+c.click(panel.openButton)
+check("nothing opens in combat, and it says why", not g.blizzardOpen and "combat" in panel.message.text and panel.h > height)
+g.combat = False
+c.toggle()
+check("closing stops the updates", g.tick() == 0)
+c.toggle()
+check("the old message is gone", not panel.message.shown and panel.h == height)
+for card in c.cards():
+    if card.selected:
+        c.click(card)
+c.click(panel.openButton)
+check("with nothing selected it says what to do", "Click the addons" in panel.message.text)
+g.ExwindTools = None
+g.tick()
+exwind.Fire(exwind, "OnEnter")
+check("a problem is on the card and explained in the tooltip", exwind.status.text == "Not available" and "ExwindCore" in g.GameTooltip.lines[1])
+
+# EllesmereUI's look
+c = Client("EditModeHubDB = { selected = { ellesmere = true } }", ellesmere=True)
+g, panel = c.g, c.panel
+c.toggle()
+check("EllesmereUI gets the addon's name", g.skinName == "LayoutWarden")
+g.skin()
+check("EllesmereUI paints the window and buttons", g.skinned.Shell == 1 and g.skinned.Button == 3, dict(g.skinned.items()))
+check("the accent is EllesmereUI's", rgb(c.card("EllesmereUI").check.color) == [0, 1, 0.6])
+g.accent = c.lua.table(1, 0, 0)
+g.looksChanged()
+check("the accent follows a change", rgb(c.card("EllesmereUI").check.color) == [1, 0, 0])
+c.click(panel.openButton)
+check("EllesmereUI unlocks", g.unlocked and status(c, "EllesmereUI") == "Open")
+c.click(panel.settingsButton)
+settings = c.ns.settingsWindow
+check("Settings opens and is painted too", settings.shown and g.skinned.Shell == 2)
+c.click(settings.switch)
+check("turning the look off asks for a reload", g.EditModeHubDB.matchEllesmere is False and g.popup == "LAYOUTWARDEN_RELOAD_LOOK")
+c.click(settings.switch)
+check("turning it back on takes the question away", g.EditModeHubDB.matchEllesmere is True and g.popup is None)
+c.click(panel.settingsButton)
+check("a second click closes Settings", not settings.shown)
+
+c = Client("EditModeHubDB = { matchEllesmere = false }", ellesmere=True)
+check("with the look turned off EllesmereUI is not asked", c.g.skin is None and c.panel.settingsButton is not None)
+c.toggle()
+check("the panel still opens then", c.panel.shown)
+c.click(c.panel.settingsButton)
+check("and Settings can turn the look on again", c.ns.settingsWindow.switch.points.RIGHT is not None)
+finish()

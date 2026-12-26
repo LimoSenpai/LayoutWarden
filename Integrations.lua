@@ -172,8 +172,7 @@ addon.Integrations = {
         id = "northern-sky",
         name = "Northern Sky Raid Tools",
         addonNames = { "NorthernSkyRaidTools" },
-        activeStatus = "Reminder preview active - anchors unlocked",
-        inactiveStatus = "Reminder preview closed",
+        note = "Its edit mode is the reminder preview, which unlocks the anchors.",
         getMode = function()
             local nsrt = GetNorthernSky()
             if type(nsrt) == "table" then
