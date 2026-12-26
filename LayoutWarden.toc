@@ -13,4 +13,5 @@
 Integrations.lua
 Skin.lua
 Settings.lua
+Minimap.lua
 LayoutWarden.lua

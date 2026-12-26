@@ -15,7 +15,7 @@ local methods, templates = {}, {}
 local COSMETIC = {}
 for name in ([[SetFrameLevel SetFrameStrata SetToplevel SetClampedToScreen EnableMouse SetMovable
     RegisterForDrag StartMoving StopMovingOrSizing SetAllPoints SetTexCoord SetHorizTile SetVertTile
-    SetGradient SetDesaturated SetJustifyH SetAlpha Raise SetTexture]]):gmatch("%S+") do COSMETIC[name] = true end
+    SetGradient SetDesaturated SetJustifyH SetAlpha Raise SetHighlightTexture LockHighlight UnlockHighlight]]):gmatch("%S+") do COSMETIC[name] = true end
 
 local function newObject(kind, parent)
     local o = { kind = kind, parent = parent, shown = true, scripts = {}, w = 0, h = 0, points = {} }
@@ -51,6 +51,14 @@ function methods:GetFrameLevel() return 1 end
 function methods:GetFrameStrata() return "DIALOG" end
 function methods:CreateTexture() return newObject("Texture", self) end
 function methods:CreateFontString() return newObject("FontString", self) end
+function methods:SetTexture(t) self.texture = t end
+function methods:GetParent() return self.parent end
+function methods:GetScript(n) return self.scripts[n] end
+function methods:GetWidth() return self.w end
+function methods:GetCenter() return 200, 200 end
+function methods:GetEffectiveScale() return 0.5 end
+function methods:RegisterForClicks(...) self.clicks = table.concat({ ... }, " ") end
+function methods:UnregisterEvent(e) self.events[e] = nil end
 function methods:RegisterEvent(e) self.events = self.events or {}; self.events[e] = true end
 function templates.DefaultPanelFlatTemplate(f)
     f.NineSlice, f.Bg, f.TitleContainer = newObject("Frame", f), newObject("Texture", f), newObject("Frame", f)
@@ -67,6 +75,9 @@ function CreateFrame(kind, name, parent, template)
 end
 UIParent = newObject("Frame")
 GameTooltip = newObject("GameTooltip")
+Minimap = newObject("Frame"); Minimap.w, Minimap.h = 140, 140
+cursor = { 0, 0 }
+function GetCursorPosition() return unpack(cursor) end
 function GameTooltip:SetOwner() self.lines = {} end
 function GameTooltip:AddLine(t) table.insert(self.lines, t) end
 GameTooltip_Hide = function() GameTooltip:Hide() end
@@ -150,6 +161,8 @@ class Client:
         for line in (ROOT / "LayoutWarden.toc").read_text(encoding="utf8").splitlines():
             if line.strip() and not line.startswith("#"):
                 run((ROOT / line).read_text(encoding="utf8"), line, self.ns)
+        self.g.fire("ADDON_LOADED", "SomeOtherAddon")
+        self.g.fire("ADDON_LOADED", "LayoutWarden")
         self.g.fire("PLAYER_LOGIN")
         self.panel = self.ns.panel
 
@@ -162,8 +175,8 @@ class Client:
     def card(self, name):
         return next(c for c in self.cards() if c.name.text == name)
 
-    def click(self, frame):
-        frame.Fire(frame, "OnClick")
+    def click(self, frame, button="LeftButton"):
+        frame.Fire(frame, "OnClick", button)
 
 
 def check(label, ok, detail=""):
