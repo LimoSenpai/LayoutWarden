@@ -1,4 +1,4 @@
-local _, addon = ...
+local ADDON, addon = ...
 
 local MARGIN, TOP = 14, 37 -- To the edges of the window, and below its title
 local GAP = 8 -- Between the cards
@@ -25,6 +25,8 @@ end
 local function InitializeDatabase()
     EditModeHubDB = type(EditModeHubDB) == "table" and EditModeHubDB or {}
     EditModeHubDB.selected = type(EditModeHubDB.selected) == "table" and EditModeHubDB.selected or {}
+    -- The angle is in degrees, counterclockwise from the right. CraftWright starts at 200, BiSmith at 230.
+    EditModeHubDB.minimap = type(EditModeHubDB.minimap) == "table" and EditModeHubDB.minimap or { shown = true, angle = 260 }
     addon.db = EditModeHubDB
 end
 
@@ -230,13 +232,10 @@ local function CreatePanel()
     panel.message:SetWidth(inner)
     panel.message:SetJustifyH("LEFT")
 
-    -- The only setting is about EllesmereUI.
-    if addon.CanMatchEllesmere() then
-        panel.settingsButton = addon.CreateButton(panel, "Settings", addon.ToggleSettings)
-        panel.settingsButton:SetSize(80, 22)
-        panel.settingsButton:SetPoint("TOPRIGHT", -32, 0)
-        panel.settingsButton:SetFrameLevel(510) -- Above the title bar
-    end
+    panel.settingsButton = addon.CreateButton(panel, "Settings", addon.ToggleSettings)
+    panel.settingsButton:SetSize(80, 22)
+    panel.settingsButton:SetPoint("TOPRIGHT", -32, 0)
+    panel.settingsButton:SetFrameLevel(510) -- Above the title bar
 
     function panel:Refresh()
         for _, card in ipairs(self.cards) do
@@ -262,21 +261,30 @@ local function CreatePanel()
     return panel
 end
 
-local function TogglePanel()
+function addon.TogglePanel()
     SetMessage(addon.panel, nil) -- An old message no longer applies
     addon.panel:SetShown(not addon.panel:IsShown())
 end
 
 local eventFrame = CreateFrame("Frame")
+eventFrame:RegisterEvent("ADDON_LOADED")
 eventFrame:RegisterEvent("PLAYER_LOGIN")
-eventFrame:SetScript("OnEvent", function()
-    InitializeDatabase()
+eventFrame:SetScript("OnEvent", function(self, event, name)
+    if event == "ADDON_LOADED" then
+        if name == ADDON then
+            self:UnregisterEvent("ADDON_LOADED")
+            InitializeDatabase()
+            addon.CreateMinimapButton() -- Before other addons look for buttons at login
+        end
+        return
+    end
+
     addon.InitializeSkin()
     addon.panel = CreatePanel()
 
     SLASH_LAYOUTWARDEN1 = "/layoutwarden"
     SLASH_LAYOUTWARDEN2 = "/editmodehub"
     SLASH_LAYOUTWARDEN3 = "/emhub"
-    SlashCmdList.LAYOUTWARDEN = TogglePanel
+    SlashCmdList.LAYOUTWARDEN = addon.TogglePanel
     print("|cff66ccffLayoutWarden|r loaded. Type /layoutwarden to open the addon list.")
 end)
