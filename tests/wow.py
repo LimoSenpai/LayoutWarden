@@ -126,8 +126,30 @@ EditModeManagerFrame.onCloseCallback = function() blizzardOpen = false end
 function ShowUIPanel(f) assert(f == EditModeManagerFrame); blizzardOpen = true; LayoutWardenPanel:Hide() end
 ExwindTools = { UI = { IsEditModeActive = function() return exwindOpen end,
     ToggleEditMode = function(_, s) assert(type(s) == "boolean"); exwindOpen = s end } }
-NorthernSkyRaidTools = { LoadUI = function() return true end,
-    TogglePreviewMode = function(self) nsrtOpen = not nsrtOpen; self.IsInPreview = nsrtOpen end }
+-- Like the real one: the first LoadUI starts building the UI over several frames and returns
+-- false. TogglePreviewMode only exists once the UI addon is loaded.
+nsrtBroken = false
+NorthernSkyRaidTools = {
+    LoadUI = function(self)
+        if nsrtBroken then return false end
+        if not self.NSUI then
+            self.NSUI = { Initializing = true }
+            self.TogglePreviewMode = function() nsrtOpen = not nsrtOpen; self.IsInPreview = nsrtOpen end
+        end
+        return not self.NSUI.Initializing
+    end,
+    RunWhenUIReady = function(self, action)
+        if self:LoadUI() then return action() end
+        self.NSUI.PendingActions = self.NSUI.PendingActions or {}
+        table.insert(self.NSUI.PendingActions, action)
+    end,
+}
+function nsrtReady()
+    local ui = NorthernSkyRaidTools.NSUI
+    ui.Initializing = false
+    for _, action in ipairs(ui.PendingActions or {}) do action() end
+    ui.PendingActions = nil
+end
 '''
 
 ELLESMERE = r'''

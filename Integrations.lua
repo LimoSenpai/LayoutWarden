@@ -1,6 +1,7 @@
 local _, addon = ...
 
 local kiraTogglePending = false
+local northernSkyWanted -- What to do once its UI has loaded; nil when not waiting
 
 local function GetExwindUI()
     local tools = _G.ExwindTools
@@ -45,6 +46,13 @@ end
 
 local function GetNorthernSky()
     return _G.NorthernSkyRaidTools
+end
+
+local function SetNorthernSkyMode(nsrt, enabled)
+    -- IsInPreview is nil until the preview is first used.
+    if (nsrt.IsInPreview == true) ~= enabled then
+        nsrt:TogglePreviewMode()
+    end
 end
 
 addon.Integrations = {
@@ -185,19 +193,34 @@ addon.Integrations = {
                 return false, "Northern Sky Raid Tools API is unavailable."
             end
 
-            -- IsInPreview is nil until the preview is first used.
+            if northernSkyWanted ~= nil then
+                northernSkyWanted = enabled -- Still loading: the last click counts
+                return true, "pending"
+            end
             if (nsrt.IsInPreview == true) == enabled then
                 return true
             end
-            if not nsrt:LoadUI() then
-                return false, "Northern Sky Raid Tools UI is still loading or unavailable."
-            end
-            if type(nsrt.TogglePreviewMode) ~= "function" then
-                return false, "Northern Sky Raid Tools preview-mode API is unavailable."
+            if nsrt:LoadUI() then
+                if type(nsrt.TogglePreviewMode) ~= "function" then
+                    return false, "Northern Sky Raid Tools preview-mode API is unavailable."
+                end
+                SetNorthernSkyMode(nsrt, enabled)
+                return true
             end
 
-            nsrt:TogglePreviewMode()
-            return true
+            -- The first use after a login or reload only starts building its UI, which takes
+            -- a number of frames. It runs this when that is done.
+            local ui = nsrt.NSUI
+            if type(ui) == "table" and ui.Initializing and type(nsrt.RunWhenUIReady) == "function" then
+                northernSkyWanted = enabled
+                nsrt:RunWhenUIReady(function()
+                    local wanted = northernSkyWanted
+                    northernSkyWanted = nil
+                    SetNorthernSkyMode(nsrt, wanted)
+                end)
+                return true, "pending"
+            end
+            return false, "The Northern Sky Raid Tools UI could not be loaded."
         end,
     },
 }

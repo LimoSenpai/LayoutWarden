@@ -27,6 +27,8 @@ c.click(panel.settingsButton)
 c.click(panel.closeButton)
 check("Close on a fresh login opens nothing", not (g.blizzardOpen or g.exwindOpen or g.nsrtOpen))
 c.click(panel.openButton)
+check("Northern Sky waits for its UI on the first try", not g.nsrtOpen and not panel.message.shown)
+g.nsrtReady()
 check("Open opens all selected", g.blizzardOpen and g.exwindOpen and g.nsrtOpen)
 g.runTimers()
 check("the panel comes back after Blizzard's edit mode", panel.shown and status(c, "Blizzard Edit Mode") == "Open")
@@ -62,6 +64,29 @@ g.ExwindTools = None
 g.tick()
 exwind.Fire(exwind, "OnEnter")
 check("a problem is on the card and explained in the tooltip", exwind.status.text == "Not available" and "ExwindCore" in g.GameTooltip.lines[1])
+
+# Northern Sky Raid Tools, first use after a login
+NSRT = 'EditModeHubDB = { selected = { ["northern-sky"] = true } }'
+c = Client(NSRT)
+c.toggle()
+c.click(c.panel.openButton)
+c.click(c.panel.openButton)
+c.g.nsrtReady()
+check("two impatient clicks still open Northern Sky", c.g.nsrtOpen)
+c.click(c.panel.closeButton)
+c.click(c.panel.openButton)
+check("after the first time it opens at once", c.g.nsrtOpen)
+c = Client(NSRT)
+c.toggle()
+c.click(c.panel.openButton)
+c.click(c.panel.closeButton)
+c.g.nsrtReady()
+check("Close while it loads keeps it closed", not c.g.nsrtOpen)
+c = Client(NSRT)
+c.g.nsrtBroken = True
+c.toggle()
+c.click(c.panel.openButton)
+check("a UI that can't load is reported", "could not be loaded" in c.panel.message.text)
 
 # EllesmereUI's look
 c = Client("EditModeHubDB = { selected = { ellesmere = true } }", ellesmere=True)
