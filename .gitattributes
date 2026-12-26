@@ -1,2 +1,8 @@
 # Keep every file exactly as it is, line endings included
 * -text
+
+# Not part of the addon that players download
+/tests export-ignore
+/README.md export-ignore
+/.gitignore export-ignore
+/.gitattributes export-ignore
