@@ -108,8 +108,12 @@ end
 print = function() end
 function InCombatLockdown() return combat end
 function CreateColor(r, g, b, a) return { r = r, g = g, b = b, a = a, GetRGB = function() return r, g, b end } end
-function UnitClass() return "Hunter", "HUNTER" end
-C_ClassColor = { GetClassColor = function(c) assert(c == "HUNTER"); return CreateColor(0.67, 0.83, 0.45) end }
+function UnitClass() return "Hunter", "HUNTER", 3 end
+-- Like the game, this refuses a second argument that is not a color.
+C_ClassColor = { GetClassColor = function(c, tint)
+    assert(c == "HUNTER" and (tint == nil or type(tint) == "table"), "bad argument to GetClassColor")
+    return CreateColor(0.67, 0.83, 0.45)
+end }
 
 -- The addons that LayoutWarden controls
 missing = { ["KiraUI-Plugin"] = true }
