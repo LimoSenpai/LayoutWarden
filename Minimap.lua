@@ -105,7 +105,8 @@ function addon.CreateMinimapButton()
     background:SetSize(24, 24)
     background:SetPoint("CENTER")
 
-    -- The addon's icon without its frame, which the round border would cut off
+    -- The addon's icon without its frame, which the round border would cut off,
+    -- and with see-through corners, which would stick out from under it
     button.icon = button:CreateTexture(nil, "ARTWORK")
     button.icon:SetTexture("Interface\\AddOns\\LayoutWarden\\Media\\minimap.tga")
     button.icon:SetTexCoord(0.05, 0.95, 0.05, 0.95)
