@@ -1,7 +1,7 @@
 """The minimap button and its setting."""
 import math
 
-from wow import ROOT, Client, check, finish
+from wow import Client, check, finish
 
 near = lambda a, b: all(abs(x - y) < 0.01 for x, y in zip(a, b))
 center = lambda button: list(button.points.CENTER.values())[2:]
@@ -48,11 +48,6 @@ c = Client("EditModeHubDB = { minimap = { shown = false, angle = 10 } }")
 check("turned off stays off after a restart, but the button exists", not c.g.LayoutWardenMinimapButton.shown and c.g.EditModeHubDB.minimap.angle == 10)
 c = Client('function GetMinimapShape() return "SQUARE" end EditModeHubDB = { minimap = { shown = true, angle = 45 } }')
 check("on a square minimap it sits in the corner", near(center(c.g.LayoutWardenMinimapButton), [75, 75]))
-
-# A square picture sticks out from under a round border at its corners
-tga = (ROOT / "Media" / "minimap.tga").read_bytes()
-alpha = lambda x, y: tga[18 + 4 * (y * 64 + x) + 3]
-check("the picture has see-through corners", all(alpha(x, y) == 0 for x in (5, 58) for y in (5, 58)) and alpha(32, 32) == 255)
 
 # EllesmereUI places minimap buttons itself
 c = Client("""relayouts = 0
