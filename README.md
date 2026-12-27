@@ -1,6 +1,6 @@
 # LayoutWarden
 
-Opens and closes the edit modes of Blizzard and supported addons from one panel. This is an early version.
+Opens and closes the edit modes of Blizzard and supported addons from one panel.
 
 ## Use
 

@@ -4,9 +4,9 @@ Changes since the last release go under Unreleased and become the release notes.
 
 ## Unreleased
 
-## 0.1.0 - 2026-12-27
+## 1.0.0 - 2026-12-27
 
-First release. Open and close the edit modes of your UI and addons from one panel. This is an early version.
+First release. Open and close the edit modes of your UI and addons from one panel.
 
 - Supports Blizzard Edit Mode, EllesmereUI, ExwindTools, KiraUI-Plugin and Northern Sky Raid Tools (its reminder preview, which unlocks the anchors).
 - Click the addons you want, then **Open selected** or **Close selected**.
@@ -14,4 +14,3 @@ First release. Open and close the edit modes of your UI and addons from one pane
 - Minimap button: click for the panel, right-click for the settings, drag to move it. You can turn it off.
 - Class-colored look, which can follow EllesmereUI's if you have it.
 - `/layoutwarden` also opens the panel.
-- Fixed: an edit mode that had not been used yet showed as Status unknown.
