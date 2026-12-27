@@ -6,6 +6,8 @@
 ## Version: 0.1.0
 ## Category: LimoUI Suit
 ## Category-enUS: LimoUI Suit
+## X-Curse-Project-ID: 1907457
+## X-Wago-ID: bGo5Y160
 # The variable keeps its old name so that existing settings still load
 ## SavedVariables: EditModeHubDB
 ## OptionalDeps: EllesmereUI

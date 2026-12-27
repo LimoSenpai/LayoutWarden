@@ -120,11 +120,12 @@ missing = { ["KiraUI-Plugin"] = true }
 C_AddOns = { IsAddOnLoaded = function(n) return n == "Blizzard_EditMode" end, DoesAddOnExist = function(n) return not missing[n] end }
 blizzardOpen, exwindOpen, unlocked, nsrtOpen = false, false, false, false
 EditModeManagerFrame = newObject("Frame")
-function EditModeManagerFrame:IsEditModeActive() return blizzardOpen end
+-- Like the game: no answer (nil) until an edit mode has been used
+function EditModeManagerFrame:IsEditModeActive() return blizzardOpen or nil end
 EditModeManagerFrame.onCloseCallback = function() blizzardOpen = false end
 -- The game closes other windows when it opens edit mode
 function ShowUIPanel(f) assert(f == EditModeManagerFrame); blizzardOpen = true; LayoutWardenPanel:Hide() end
-ExwindTools = { UI = { IsEditModeActive = function() return exwindOpen end,
+ExwindTools = { UI = { IsEditModeActive = function() return exwindOpen or nil end,
     ToggleEditMode = function(_, s) assert(type(s) == "boolean"); exwindOpen = s end } }
 -- Like the real one: the first LoadUI starts building the UI over several frames and returns
 -- false. TogglePreviewMode only exists once the UI addon is loaded.
@@ -163,7 +164,7 @@ S.GetAccentColor = function() return unpack(accent) end
 S.OnLooksChanged = function(f) looksChanged = f end
 EllesmereUI = {
     RegisterSkin = function(name, f) skinName, skin = name, function() f(S) end end,
-    IsUnlockModeActive = function() return unlocked end,
+    IsUnlockModeActive = function() return unlocked or nil end,
     ToggleUnlockMode = function() unlocked = not unlocked end,
 }
 '''
