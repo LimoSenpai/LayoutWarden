@@ -24,6 +24,7 @@ c.click(panel.settingsButton)
 check("without EllesmereUI, Settings only has the minimap button", c.ns.settingsWindow.minimapSwitch and c.ns.settingsWindow.matchSwitch is None)
 c.click(panel.settingsButton)
 
+check("Blizzard Edit Mode counts as closed before its first use", status(c, "Blizzard Edit Mode") == "Closed", status(c, "Blizzard Edit Mode"))
 c.click(panel.closeButton)
 check("Close on a fresh login opens nothing", not (g.blizzardOpen or g.exwindOpen or g.nsrtOpen))
 c.click(panel.openButton)

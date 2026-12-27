@@ -118,7 +118,7 @@ end }
 -- The addons that LayoutWarden controls
 missing = { ["KiraUI-Plugin"] = true }
 C_AddOns = { IsAddOnLoaded = function(n) return n == "Blizzard_EditMode" end, DoesAddOnExist = function(n) return not missing[n] end }
-blizzardOpen, exwindOpen, unlocked, nsrtOpen = false, false, false, false
+blizzardOpen, exwindOpen, unlocked, nsrtOpen = nil, false, false, false
 EditModeManagerFrame = newObject("Frame")
 function EditModeManagerFrame:IsEditModeActive() return blizzardOpen end
 EditModeManagerFrame.onCloseCallback = function() blizzardOpen = false end

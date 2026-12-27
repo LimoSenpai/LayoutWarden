@@ -64,7 +64,8 @@ addon.Integrations = {
         getMode = function()
             local manager = _G.EditModeManagerFrame
             if type(manager) == "table" and type(manager.IsEditModeActive) == "function" then
-                return manager:IsEditModeActive()
+                -- nil until Blizzard Edit Mode is first opened, which means closed.
+                return manager:IsEditModeActive() == true
             end
             if not C_AddOns.IsAddOnLoaded("Blizzard_EditMode") then
                 return false
