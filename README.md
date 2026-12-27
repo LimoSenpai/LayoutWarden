@@ -13,3 +13,7 @@ Opens and closes the edit modes of Blizzard and supported addons from one panel.
 ## Tests
 
 `pip install lupa`, then `python tests/test_layoutwarden.py` and `python tests/test_minimap.py` run the addon in a small simulated WoW.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
