@@ -25,7 +25,7 @@ end
 local function GetExwindMode()
     local ui = GetExwindUI()
     if ui then
-        return ui:IsEditModeActive()
+        return ui:IsEditModeActive() == true
     end
 end
 
@@ -64,7 +64,7 @@ addon.Integrations = {
         getMode = function()
             local manager = _G.EditModeManagerFrame
             if type(manager) == "table" and type(manager.IsEditModeActive) == "function" then
-                return manager:IsEditModeActive()
+                return manager:IsEditModeActive() == true
             end
             if not C_AddOns.IsAddOnLoaded("Blizzard_EditMode") then
                 return false
@@ -99,7 +99,7 @@ addon.Integrations = {
         getMode = function()
             local ui = _G.EllesmereUI
             if type(ui) == "table" and type(ui.IsUnlockModeActive) == "function" then
-                return ui:IsUnlockModeActive()
+                return ui:IsUnlockModeActive() == true
             end
         end,
         setMode = function(enabled)
@@ -108,7 +108,7 @@ addon.Integrations = {
                 return false, "EllesmereUI unlock-mode API is unavailable."
             end
 
-            local active = ui:IsUnlockModeActive()
+            local active = ui:IsUnlockModeActive() == true
             if active ~= enabled then
                 ui:ToggleUnlockMode()
             end
@@ -140,7 +140,7 @@ addon.Integrations = {
             local plugin = _G.KiraUIPlugin
             local api = type(plugin) == "table" and plugin.__ns
             if type(api) == "table" and type(api.EditModeActive) == "function" then
-                return api.EditModeActive()
+                return api.EditModeActive() == true
             end
             if type(api) == "table" and not C_AddOns.IsAddOnLoaded("KiraUI-Plugin_Options") then
                 return false
@@ -159,7 +159,7 @@ addon.Integrations = {
 
             local active
             if type(api.EditModeActive) == "function" then
-                active = api.EditModeActive()
+                active = api.EditModeActive() == true
             elseif not C_AddOns.IsAddOnLoaded("KiraUI-Plugin_Options") then
                 active = false
             else

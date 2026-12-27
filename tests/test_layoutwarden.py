@@ -12,6 +12,7 @@ check("starts closed and does nothing in the background", not panel.shown and g.
 c.toggle()
 check("the command opens the panel", panel.shown)
 check("Escape closes the panel", "LayoutWardenPanel" in list(g.UISpecialFrames.values()))
+check("an edit mode not used yet shows as Closed", [status(c, n) for n in ("Blizzard Edit Mode", "ExwindTools")] == ["Closed"] * 2)
 names = [card.name.text for card in c.cards()]
 check("installed addons come first", names == ["Blizzard Edit Mode", "ExwindTools", "Northern Sky Raid Tools", "EllesmereUI", "KiraUI-Plugin"], names)
 check("a missing addon says so and has no checkbox", status(c, "KiraUI-Plugin") == "Not installed" and not c.card("KiraUI-Plugin").check.parent.shown)

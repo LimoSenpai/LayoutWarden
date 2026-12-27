@@ -14,3 +14,4 @@ First release. Open and close the edit modes of your UI and addons from one pane
 - Minimap button: click for the panel, right-click for the settings, drag to move it. You can turn it off.
 - Class-colored look, which can follow EllesmereUI's if you have it.
 - `/layoutwarden` also opens the panel.
+- Fixed: an edit mode that had not been used yet showed as Status unknown.
