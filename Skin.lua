@@ -242,11 +242,17 @@ function addon.CreateSwitch(parent, isOn, setOn)
     local function Paint()
         knob:ClearAllPoints()
         if isOn() then
+            local r, g, b = addon.GetAccent()
             knob:SetPoint("RIGHT", -2, 0)
-            track:SetVertexColor(addon.GetAccent())
+            track:SetVertexColor(r, g, b)
+            -- A white knob gets lost on a very light color, such as Priest or Rogue
+            local light = 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.85
+            local shade = light and 0.15 or 1
+            knob:SetVertexColor(shade, shade, shade)
         else
             knob:SetPoint("LEFT", 2, 0)
             track:SetVertexColor(0.35, 0.35, 0.35)
+            knob:SetVertexColor(1, 1, 1)
         end
     end
     switch:SetScript("OnClick", function()

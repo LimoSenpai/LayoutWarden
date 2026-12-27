@@ -13,3 +13,4 @@ Changes since the last release go under Unreleased and become the release notes.
 - The panel shows on its own when an edit mode is opened or closed, so the Refresh button is gone.
 - The window grows with the number of supported addons.
 - Fixed: Northern Sky Raid Tools did not open on the first try after a login or `/reload`.
+- Fixed: on Priest and Rogue, the white knob of a switch that is on was hard to see. It is dark now.
