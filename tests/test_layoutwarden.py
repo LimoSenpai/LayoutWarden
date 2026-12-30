@@ -165,4 +165,16 @@ for ellesmere in (False, True):
 c.click(c.panel.settingsButton)
 c.click(c.ns.settingsWindow.newsButton)
 check("Release notes in the settings opens it", c.g.LimoUINews.IsShowing(c.g.LimoUINews, "LayoutWarden"))
+
+# The data broker entry
+c = Client()
+entry = c.lua.eval('LibStub("LibDataBroker-1.1"):GetDataObjectByName("LayoutWarden")')
+check("data broker displays find it", entry.type == "launcher" and entry.label == "LayoutWarden" and entry.icon.endswith("icon.tga"))
+entry.OnClick(None, "LeftButton")
+check("a click on it opens the panel", c.panel.visible)
+entry.OnClick(None, "RightButton")
+check("a right click opens the settings", c.ns.settingsWindow.visible)
+c.g.GameTooltip.SetOwner(c.g.GameTooltip)
+entry.OnTooltipShow(c.g.GameTooltip)
+check("its tooltip explains both clicks", len(c.g.GameTooltip.lines) == 3)
 finish()

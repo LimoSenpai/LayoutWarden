@@ -81,6 +81,8 @@ end
 function templates.NineSlicePanelTemplate() end
 NineSliceUtil = { ApplyLayoutByName = function() end }
 HIGHLIGHT_FONT_COLOR = { GetRGB = function() return 1, 1, 1 end }
+strmatch = string.match
+function securecallfunction(f, ...) return f(...) end
 UIParent = newObject("Frame")
 GameTooltip = newObject("GameTooltip")
 Minimap = newObject("Frame"); Minimap.w, Minimap.h = 140, 140

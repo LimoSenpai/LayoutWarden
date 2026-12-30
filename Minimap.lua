@@ -53,7 +53,8 @@ local function OnDragStart(self)
     self:SetScript("OnUpdate", FollowCursor)
 end
 
-local function OnClick(_, mouseButton)
+-- Shared with the data broker entry in Broker.lua.
+function addon.LauncherClick(_, mouseButton)
     GameTooltip:Hide()
     if mouseButton == "RightButton" then
         addon.ToggleSettings()
@@ -62,14 +63,18 @@ local function OnClick(_, mouseButton)
     end
 end
 
+function addon.AddLauncherTooltip(tooltip)
+    tooltip:AddLine("Click: open or close the panel")
+    tooltip:AddLine("Right-click: open or close the settings")
+end
+
 local function OnEnter(self)
     if self:GetScript("OnUpdate") then
         return -- Being dragged
     end
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
     GameTooltip:SetText("LayoutWarden", 1, 1, 1)
-    GameTooltip:AddLine("Click: open or close the panel")
-    GameTooltip:AddLine("Right-click: open or close the settings")
+    addon.AddLauncherTooltip(GameTooltip)
     if not IsPlacedByEllesmereUI() then
         GameTooltip:AddLine("Drag: move this button")
     end
@@ -117,7 +122,7 @@ function addon.CreateMinimapButton()
     border:SetSize(50, 50)
     border:SetPoint("TOPLEFT")
 
-    button:SetScript("OnClick", OnClick)
+    button:SetScript("OnClick", addon.LauncherClick)
     button:SetScript("OnEnter", OnEnter)
     button:SetScript("OnLeave", GameTooltip_Hide)
     button:SetScript("OnDragStart", OnDragStart)

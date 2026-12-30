@@ -279,6 +279,7 @@ eventFrame:SetScript("OnEvent", function(self, event, name)
             self:UnregisterEvent("ADDON_LOADED")
             InitializeDatabase()
             addon.CreateMinimapButton() -- Before other addons look for buttons at login
+            addon.CreateBroker()
         end
         return
     end

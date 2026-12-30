@@ -4,6 +4,7 @@ Opens and closes the edit modes of Blizzard and supported addons from one panel.
 
 ## Use
 
+- With EllesmereUI DataBars or another data broker display, you can also add LayoutWarden to a bar from its list of plugins.
 - The minimap button or `/layoutwarden` opens the panel. `/editmodehub` and `/emhub` work too.
 - Right-click the minimap button for the settings, and drag it to move it. You can turn it off in **Settings**.
 - Click the cards of the addons you want, then use **Open selected** and **Close selected**.

@@ -12,6 +12,7 @@ local RELEASES = {
     {
         version = "v1.1.0",
         { group = "new", id = "limoui", icon = ICONS .. "INV_Misc_Gear_01" },
+        { group = "new", id = "broker", icon = ICONS .. "INV_Misc_Note_01" },
         { group = "new", id = "news", icon = ICONS .. "INV_Letter_15" },
     },
 }
@@ -27,6 +28,8 @@ local TEXTS = {
     ["news.more"] = "Also",
     ["news.limoui"] = "Settings in LimoUI",
     ["news.limoui.text"] = "If you have LimoUI, LayoutWarden's settings are a page in its window, and the Settings button opens it.",
+    ["news.broker"] = "On your data bars",
+    ["news.broker.text"] = "Add LayoutWarden to EllesmereUI DataBars or another data broker display. A click opens the panel, a right click the settings.",
     ["news.news"] = "What's new",
     ["news.news.text"] = "This window shows what changed after an update. Open it again with Release notes in the settings.",
 }
