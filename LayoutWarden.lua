@@ -232,7 +232,7 @@ local function CreatePanel()
     panel.message:SetWidth(inner)
     panel.message:SetJustifyH("LEFT")
 
-    panel.settingsButton = addon.CreateButton(panel, "Settings", addon.ToggleSettings)
+    panel.settingsButton = addon.CreateButton(panel, "Settings", addon.OpenSettingsFromPanel)
     panel.settingsButton:SetSize(80, 22)
     panel.settingsButton:SetPoint("TOPRIGHT", -32, 0)
     panel.settingsButton:SetFrameLevel(510) -- Above the title bar

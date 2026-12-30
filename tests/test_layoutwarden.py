@@ -118,4 +118,34 @@ c.toggle()
 check("the panel still opens then", c.panel.shown)
 c.click(c.panel.settingsButton)
 check("and Settings can turn the look on again", c.ns.settingsWindow.matchSwitch.points.RIGHT is not None)
+
+# With LimoUI, the settings are a page in its window
+LIMOUI = """opened = {}
+LimoUIWindow = { shown = false, IsShown = function(self) return self.shown end }
+function LimoUI_TogglePage(folder)
+    opened[#opened + 1] = folder
+    LimoUIWindow.shown = not LimoUIWindow.shown
+end"""
+c = Client(LIMOUI)
+g, panel = c.g, c.panel
+c.toggle()
+c.click(panel.settingsButton)
+check("with LimoUI the settings open there, not behind the panel", g.opened[1] == "LayoutWarden" and g.LimoUIWindow.shown and not panel.shown and g.LayoutWardenSettings is None)
+c.toggle()
+c.click(panel.settingsButton)
+check("Settings on the panel never closes the LimoUI window", g.LimoUIWindow.shown and not panel.shown)
+c.click(g.LayoutWardenMinimapButton, "RightButton")
+check("a right-click on the minimap button toggles the page", not g.LimoUIWindow.shown)
+page = g.LimoUIPages.LayoutWarden
+minimap, match = page.groups[1].options[1], page.groups[1].options[2]
+minimap.set(False)
+check("the page turns the minimap button off", not minimap.get() and not g.LayoutWardenMinimapButton.shown)
+check("without EllesmereUI the look switch needs no reload", not match.reload)
+page.open()
+check("the page opens the panel", panel.shown)
+
+c = Client(ellesmere=True)
+match = c.g.LimoUIPages.LayoutWarden.groups[1].options[2]
+match.set(False)
+check("the page stores the look setting and leaves the reload to LimoUI", match.reload and not match.get() and c.g.EditModeHubDB.matchEllesmere is False and c.g.popup is None)
 finish()

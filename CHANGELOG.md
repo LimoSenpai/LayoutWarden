@@ -4,6 +4,8 @@ Changes since the last release go under Unreleased and become the release notes.
 
 ## Unreleased
 
+- With LimoUI installed, LayoutWarden's settings are a page in the LimoUI window, and the panel's **Settings** button and the minimap button's right click open it. Without LimoUI nothing changes.
+
 ## 1.0.0 - 2026-12-27
 
 First release. Open and close the edit modes of your UI and addons from one panel.

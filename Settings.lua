@@ -1,4 +1,5 @@
--- The settings, in a small window of their own.
+-- The settings. With LimoUI they are a page in its window, without it a small
+-- window of their own.
 local _, addon = ...
 
 local TOP = 39 -- Below the title
@@ -25,6 +26,40 @@ local function SetMinimapButtonShown(on)
     addon.UpdateMinimapButton()
 end
 
+local MINIMAP_NAME = "Show a minimap button"
+local MINIMAP_TOOLTIP = "A button at the edge of the minimap that opens LayoutWarden. Drag it to move it."
+local MATCH_NAME = "Match EllesmereUI"
+local canMatch = addon.CanMatchEllesmere()
+
+-- LimoUI reads this when it opens the page. It needs nothing from LimoUI itself.
+LimoUIPages = LimoUIPages or {}
+LimoUIPages.LayoutWarden = {
+    open = function()
+        addon.TogglePanel()
+    end,
+    groups = {
+        { title = "Options", options = {
+            {
+                type = "switch", name = MINIMAP_NAME, tooltip = MINIMAP_TOOLTIP,
+                get = function()
+                    return addon.db.minimap.shown
+                end,
+                set = SetMinimapButtonShown,
+            },
+            {
+                type = "switch", name = MATCH_NAME,
+                tooltip = canMatch and "Turn this off to give LayoutWarden the game's standard look. Needs a reload."
+                    or "EllesmereUI is not installed, so LayoutWarden has the game's standard look.",
+                reload = canMatch, -- LimoUI then offers the reload
+                get = IsMatching,
+                set = function(on)
+                    addon.db.matchEllesmere = on
+                end,
+            },
+        } },
+    },
+}
+
 -- One setting per row: the name at the left, a switch at the right
 local function AddSwitchRow(index, name, explanation, isOn, setOn)
     local top = -TOP - (index - 1) * (ROW_HEIGHT + GAP)
@@ -46,16 +81,14 @@ local function AddSwitchRow(index, name, explanation, isOn, setOn)
 end
 
 local function CreateSettings()
-    local canMatch = addon.CanMatchEllesmere()
     local rows = canMatch and 2 or 1
     window = addon.CreateWindow("LayoutWardenSettings", "LayoutWarden settings", 340,
         TOP + rows * (ROW_HEIGHT + GAP) - GAP + 13)
 
-    window.minimapSwitch = AddSwitchRow(1, "Show a minimap button",
-        "A button at the edge of the minimap that opens LayoutWarden. Drag it to move it.",
+    window.minimapSwitch = AddSwitchRow(1, MINIMAP_NAME, MINIMAP_TOOLTIP,
         function() return addon.db.minimap.shown end, SetMinimapButtonShown)
     if canMatch then
-        window.matchSwitch = AddSwitchRow(2, "Match EllesmereUI",
+        window.matchSwitch = AddSwitchRow(2, MATCH_NAME,
             "LayoutWarden's windows look like EllesmereUI. Turn this off for the game's own look. A change needs a reload.",
             IsMatching, SetMatching)
     end
@@ -63,11 +96,27 @@ local function CreateSettings()
 end
 
 function addon.ToggleSettings()
+    if LimoUI_TogglePage then
+        LimoUI_TogglePage("LayoutWarden")
+        return
+    end
     if not window then
         CreateSettings()
     end
     window:SetShown(not window:IsShown())
     if window:IsShown() then
         window:Raise()
+    end
+end
+
+-- The panel is drawn above the LimoUI window, so it has to make way.
+function addon.OpenSettingsFromPanel()
+    addon.ToggleSettings()
+    if LimoUI_TogglePage then
+        -- That closed the window if it already showed this page.
+        if LimoUIWindow and not LimoUIWindow:IsShown() then
+            addon.ToggleSettings()
+        end
+        addon.panel:Hide()
     end
 end
