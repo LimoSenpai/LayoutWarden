@@ -23,11 +23,15 @@ local function IsAddonInstalled(addonNames)
 end
 
 local function InitializeDatabase()
+    local isNewUser = type(EditModeHubDB) ~= "table"
     EditModeHubDB = type(EditModeHubDB) == "table" and EditModeHubDB or {}
     EditModeHubDB.selected = type(EditModeHubDB.selected) == "table" and EditModeHubDB.selected or {}
     -- The angle is in degrees, counterclockwise from the right. CraftWright starts at 200, BiSmith at 230.
     EditModeHubDB.minimap = type(EditModeHubDB.minimap) == "table" and EditModeHubDB.minimap or { shown = true, angle = 260 }
     addon.db = EditModeHubDB
+    if isNewUser then
+        addon.SkipNews()
+    end
 end
 
 -------------------------------------------------------------------------------
@@ -281,6 +285,7 @@ eventFrame:SetScript("OnEvent", function(self, event, name)
 
     addon.InitializeSkin()
     addon.panel = CreatePanel()
+    addon.AnnounceNews()
 
     SLASH_LAYOUTWARDEN1 = "/layoutwarden"
     SLASH_LAYOUTWARDEN2 = "/editmodehub"

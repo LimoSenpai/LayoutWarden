@@ -15,10 +15,10 @@ local methods, templates = {}, {}
 local COSMETIC = {}
 for name in ([[SetFrameLevel SetFrameStrata SetToplevel SetClampedToScreen EnableMouse SetMovable
     RegisterForDrag StartMoving StopMovingOrSizing SetAllPoints SetTexCoord SetHorizTile SetVertTile
-    SetGradient SetDesaturated SetJustifyH SetAlpha Raise SetHighlightTexture LockHighlight UnlockHighlight]]):gmatch("%S+") do COSMETIC[name] = true end
+    SetGradient SetDesaturated SetWordWrap SetJustifyV SetJustifyH SetAlpha Raise SetHighlightTexture LockHighlight UnlockHighlight]]):gmatch("%S+") do COSMETIC[name] = true end
 
 local function newObject(kind, parent)
-    local o = { kind = kind, parent = parent, shown = true, scripts = {}, w = 0, h = 0, points = {} }
+    local o = { kind = kind, parent = parent, visible = true, scripts = {}, w = 0, h = 0, points = {} }
     return setmetatable(o, { __index = function(_, k)
         if methods[k] then return methods[k] end
         if COSMETIC[k] then return function() end end
@@ -30,10 +30,10 @@ function methods:HookScript(n, f)
     self.scripts[n] = function(...) if old then old(...) end f(...) end
 end
 function methods:Fire(n, ...) if self.scripts[n] then return self.scripts[n](self, ...) end end
-function methods:Show() local was = self.shown; self.shown = true; if not was then self:Fire("OnShow") end end
-function methods:Hide() local was = self.shown; self.shown = false; if was then self:Fire("OnHide") end end
+function methods:Show() local was = self.visible; self.visible = true; if not was then self:Fire("OnShow") end end
+function methods:Hide() local was = self.visible; self.visible = false; if was then self:Fire("OnHide") end end
 function methods:SetShown(s) if s then self:Show() else self:Hide() end end
-function methods:IsShown() return self.shown end
+function methods:IsShown() return self.visible end
 function methods:SetText(t) self.text = t end
 function methods:SetTitle(t) self.title = t end
 function methods:SetTextColor(r, g, b) assert(r and g and b); self.color = { r, g, b } end
@@ -48,6 +48,7 @@ function methods:GetHeight() return self.h end
 function methods:ClearAllPoints() self.points = {} end
 function methods:SetPoint(p, ...) self.points[p] = { ... } end
 function methods:GetFrameLevel() return 1 end
+function methods:CreateAnimationGroup() return newObject("AnimationGroup", self) end
 function methods:GetFrameStrata() return "DIALOG" end
 function methods:CreateTexture() return newObject("Texture", self) end
 function methods:CreateFontString() return newObject("FontString", self) end
@@ -73,6 +74,13 @@ function CreateFrame(kind, name, parent, template)
     frames[#frames + 1] = f
     return f
 end
+function Mixin(o, ...)
+    for _, m in ipairs({ ... }) do for k, v in pairs(m) do o[k] = v end end
+    return o
+end
+function templates.NineSlicePanelTemplate() end
+NineSliceUtil = { ApplyLayoutByName = function() end }
+HIGHLIGHT_FONT_COLOR = { GetRGB = function() return 1, 1, 1 end }
 UIParent = newObject("Frame")
 GameTooltip = newObject("GameTooltip")
 Minimap = newObject("Frame"); Minimap.w, Minimap.h = 140, 140
@@ -156,7 +164,7 @@ end
 ELLESMERE = r'''
 skinned = {}
 local S = setmetatable({}, { __index = function(_, k) error("EUI has no " .. k) end })
-for _, k in ipairs({ "Shell", "FadeNineSlice", "Button", "StateButtonLabel", "CloseButton", "White" }) do
+for _, k in ipairs({ "Panel", "Shell", "FadeNineSlice", "Button", "StateButtonLabel", "CloseButton", "White" }) do
     S[k] = function(frame) assert(frame, k); skinned[k] = (skinned[k] or 0) + 1 end
 end
 accent = { 0, 1, 0.6 }
@@ -183,7 +191,7 @@ class Client:
         run = self.lua.eval("function(s, n, ns) return assert(loadstring(s, '@' .. n))('LayoutWarden', ns) end")
         for line in (ROOT / "LayoutWarden.toc").read_text(encoding="utf8").splitlines():
             if line.strip() and not line.startswith("#"):
-                run((ROOT / line).read_text(encoding="utf8"), line, self.ns)
+                run((ROOT / line.replace("\\", "/")).read_text(encoding="utf8"), line, self.ns)
         self.g.fire("ADDON_LOADED", "SomeOtherAddon")
         self.g.fire("ADDON_LOADED", "LayoutWarden")
         self.g.fire("PLAYER_LOGIN")

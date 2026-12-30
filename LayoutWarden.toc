@@ -15,5 +15,7 @@
 Integrations.lua
 Skin.lua
 Settings.lua
+Utils\LimoUINews.lua
+Utils\ReleaseNotes.lua
 Minimap.lua
 LayoutWarden.lua
