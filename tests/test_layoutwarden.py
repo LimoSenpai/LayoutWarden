@@ -8,14 +8,14 @@ SELECTED = 'EditModeHubDB = { selected = { blizzard = true, exwind = true, ["nor
 c = Client(SELECTED)
 g, panel = c.g, c.panel
 check("new and old commands work", [g.SLASH_LAYOUTWARDEN1, g.SLASH_LAYOUTWARDEN2, g.SLASH_LAYOUTWARDEN3] == ["/layoutwarden", "/editmodehub", "/emhub"])
-check("starts closed and does nothing in the background", not panel.shown and g.tick() == 0)
+check("starts closed and does nothing in the background", not panel.visible and g.tick() == 0)
 c.toggle()
-check("the command opens the panel", panel.shown)
+check("the command opens the panel", panel.visible)
 check("Escape closes the panel", "LayoutWardenPanel" in list(g.UISpecialFrames.values()))
 check("an edit mode not used yet shows as Closed", [status(c, n) for n in ("Blizzard Edit Mode", "ExwindTools")] == ["Closed"] * 2)
 names = [card.name.text for card in c.cards()]
 check("installed addons come first", names == ["Blizzard Edit Mode", "ExwindTools", "Northern Sky Raid Tools", "EllesmereUI", "KiraUI-Plugin"], names)
-check("a missing addon says so and has no checkbox", status(c, "KiraUI-Plugin") == "Not installed" and not c.card("KiraUI-Plugin").check.parent.shown)
+check("a missing addon says so and has no checkbox", status(c, "KiraUI-Plugin") == "Not installed" and not c.card("KiraUI-Plugin").check.parent.visible)
 check("a missing addon can't be selected", c.card("KiraUI-Plugin").scripts.OnClick is None and not c.card("KiraUI-Plugin").selected)
 check("names fit on their cards", all(k.name.GetStringWidth(k.name) + 44 <= k.w for k in c.cards()))
 last = c.cards()[-1]
@@ -28,11 +28,11 @@ c.click(panel.settingsButton)
 c.click(panel.closeButton)
 check("Close on a fresh login opens nothing", not (g.blizzardOpen or g.exwindOpen or g.nsrtOpen))
 c.click(panel.openButton)
-check("Northern Sky waits for its UI on the first try", not g.nsrtOpen and not panel.message.shown)
+check("Northern Sky waits for its UI on the first try", not g.nsrtOpen and not panel.message.visible)
 g.nsrtReady()
 check("Open opens all selected", g.blizzardOpen and g.exwindOpen and g.nsrtOpen)
 g.runTimers()
-check("the panel comes back after Blizzard's edit mode", panel.shown and status(c, "Blizzard Edit Mode") == "Open")
+check("the panel comes back after Blizzard's edit mode", panel.visible and status(c, "Blizzard Edit Mode") == "Open")
 g.exwindOpen = False
 g.tick()
 check("closing Exwind elsewhere is noticed", status(c, "ExwindTools") == "Closed")
@@ -41,7 +41,7 @@ check("Close closes all and reopens nothing", not (g.blizzardOpen or g.exwindOpe
 
 exwind = c.card("ExwindTools")
 c.click(exwind)
-check("a click clears the card and is saved", not exwind.selected and not exwind.check.shown and g.EditModeHubDB.selected.exwind is False)
+check("a click clears the card and is saved", not exwind.selected and not exwind.check.visible and g.EditModeHubDB.selected.exwind is False)
 c.click(panel.openButton)
 check("a cleared addon stays closed", not g.exwindOpen and g.nsrtOpen)
 g.runTimers()
@@ -55,7 +55,7 @@ g.combat = False
 c.toggle()
 check("closing stops the updates", g.tick() == 0)
 c.toggle()
-check("the old message is gone", not panel.message.shown and panel.h == height)
+check("the old message is gone", not panel.message.visible and panel.h == height)
 for card in c.cards():
     if card.selected:
         c.click(card)
@@ -104,18 +104,77 @@ c.click(panel.openButton)
 check("EllesmereUI unlocks", g.unlocked and status(c, "EllesmereUI") == "Open")
 c.click(panel.settingsButton)
 settings = c.ns.settingsWindow
-check("Settings opens and is painted too", settings.shown and g.skinned.Shell == 2)
+check("Settings opens and is painted too", settings.visible and g.skinned.Shell == 2)
 c.click(settings.matchSwitch)
 check("turning the look off asks for a reload", g.EditModeHubDB.matchEllesmere is False and g.popup == "LAYOUTWARDEN_RELOAD_LOOK")
 c.click(settings.matchSwitch)
 check("turning it back on takes the question away", g.EditModeHubDB.matchEllesmere is True and g.popup is None)
 c.click(panel.settingsButton)
-check("a second click closes Settings", not settings.shown)
+check("a second click closes Settings", not settings.visible)
 
 c = Client("EditModeHubDB = { matchEllesmere = false }", ellesmere=True)
 check("with the look turned off EllesmereUI is not asked", c.g.skin is None and c.panel.settingsButton is not None)
 c.toggle()
-check("the panel still opens then", c.panel.shown)
+check("the panel still opens then", c.panel.visible)
 c.click(c.panel.settingsButton)
 check("and Settings can turn the look on again", c.ns.settingsWindow.matchSwitch.points.RIGHT is not None)
+
+# With LimoUI, the settings are a page in its window
+LIMOUI = """opened = {}
+LimoUIWindow = { visible = false, IsShown = function(self) return self.visible end }
+function LimoUI_TogglePage(folder)
+    opened[#opened + 1] = folder
+    LimoUIWindow.visible = not LimoUIWindow.visible
+end"""
+c = Client(LIMOUI)
+g, panel = c.g, c.panel
+c.toggle()
+c.click(panel.settingsButton)
+check("with LimoUI the settings open there, not behind the panel", g.opened[1] == "LayoutWarden" and g.LimoUIWindow.visible and not panel.visible and g.LayoutWardenSettings is None)
+c.toggle()
+c.click(panel.settingsButton)
+check("Settings on the panel never closes the LimoUI window", g.LimoUIWindow.visible and not panel.visible)
+c.click(g.LayoutWardenMinimapButton, "RightButton")
+check("a right-click on the minimap button toggles the page", not g.LimoUIWindow.visible)
+page = g.LimoUIPages.LayoutWarden
+minimap, match = page.groups[1].options[1], page.groups[1].options[2]
+minimap.set(False)
+check("the page turns the minimap button off", not minimap.get() and not g.LayoutWardenMinimapButton.visible)
+check("without EllesmereUI the look switch needs no reload", not match.reload)
+page.open()
+check("the page opens the panel", panel.visible)
+
+c = Client(ellesmere=True)
+match = c.g.LimoUIPages.LayoutWarden.groups[1].options[2]
+match.set(False)
+check("the page stores the look setting and leaves the reload to LimoUI", match.reload and not match.get() and c.g.EditModeHubDB.matchEllesmere is False and c.g.popup is None)
+
+# The shared "What's new" window
+c = Client()
+c.g.runTimers()
+check("a new user sees no news", c.g.EditModeHubDB.seenVersion == "v1.1.0" and c.g.LimoUINewsWindow is None and not c.g.LimoUINews.waiting)
+for ellesmere in (False, True):
+    c = Client("EditModeHubDB = {}", ellesmere=ellesmere)
+    if ellesmere:
+        c.g.skin()
+    c.g.runTimers()
+    news = c.g.LimoUINews
+    check(f"after an update the news opens (EllesmereUI: {ellesmere})", news.IsShowing(news, "LayoutWarden"))
+    c.ns.ToggleNews()
+    check("closing it marks it as seen", not news.IsShowing(news, "LayoutWarden") and c.g.EditModeHubDB.seenVersion == "v1.1.0")
+c.click(c.panel.settingsButton)
+c.click(c.ns.settingsWindow.newsButton)
+check("Release notes in the settings opens it", c.g.LimoUINews.IsShowing(c.g.LimoUINews, "LayoutWarden"))
+
+# The data broker entry
+c = Client()
+entry = c.lua.eval('LibStub("LibDataBroker-1.1"):GetDataObjectByName("LayoutWarden")')
+check("data broker displays find it", entry.type == "launcher" and entry.label == "LayoutWarden" and entry.icon.endswith("icon.tga"))
+entry.OnClick(None, "LeftButton")
+check("a click on it opens the panel", c.panel.visible)
+entry.OnClick(None, "RightButton")
+check("a right click opens the settings", c.ns.settingsWindow.visible)
+c.g.GameTooltip.SetOwner(c.g.GameTooltip)
+entry.OnTooltipShow(c.g.GameTooltip)
+check("its tooltip explains both clicks", len(c.g.GameTooltip.lines) == 3)
 finish()

@@ -23,11 +23,15 @@ local function IsAddonInstalled(addonNames)
 end
 
 local function InitializeDatabase()
+    local isNewUser = type(EditModeHubDB) ~= "table"
     EditModeHubDB = type(EditModeHubDB) == "table" and EditModeHubDB or {}
     EditModeHubDB.selected = type(EditModeHubDB.selected) == "table" and EditModeHubDB.selected or {}
     -- The angle is in degrees, counterclockwise from the right. CraftWright starts at 200, BiSmith at 230.
     EditModeHubDB.minimap = type(EditModeHubDB.minimap) == "table" and EditModeHubDB.minimap or { shown = true, angle = 260 }
     addon.db = EditModeHubDB
+    if isNewUser then
+        addon.SkipNews()
+    end
 end
 
 -------------------------------------------------------------------------------
@@ -232,7 +236,7 @@ local function CreatePanel()
     panel.message:SetWidth(inner)
     panel.message:SetJustifyH("LEFT")
 
-    panel.settingsButton = addon.CreateButton(panel, "Settings", addon.ToggleSettings)
+    panel.settingsButton = addon.CreateButton(panel, "Settings", addon.OpenSettingsFromPanel)
     panel.settingsButton:SetSize(80, 22)
     panel.settingsButton:SetPoint("TOPRIGHT", -32, 0)
     panel.settingsButton:SetFrameLevel(510) -- Above the title bar
@@ -275,12 +279,14 @@ eventFrame:SetScript("OnEvent", function(self, event, name)
             self:UnregisterEvent("ADDON_LOADED")
             InitializeDatabase()
             addon.CreateMinimapButton() -- Before other addons look for buttons at login
+            addon.CreateBroker()
         end
         return
     end
 
     addon.InitializeSkin()
     addon.panel = CreatePanel()
+    addon.AnnounceNews()
 
     SLASH_LAYOUTWARDEN1 = "/layoutwarden"
     SLASH_LAYOUTWARDEN2 = "/editmodehub"

@@ -4,6 +4,12 @@ Changes since the last release go under Unreleased and become the release notes.
 
 ## Unreleased
 
+## 1.1.0
+
+- With LimoUI installed, LayoutWarden's settings are a page in the LimoUI window, and the panel's **Settings** button and the minimap button's right click open it. Without LimoUI nothing changes.
+- A "What's new" window after an update, shared with the other LimoUI addons. **Release notes** in the settings opens it again.
+- LayoutWarden is now a data broker, so it can be added to EllesmereUI DataBars (in its Plugin list) and other broker displays. A click opens the panel, a right click the settings.
+
 ## 1.0.0 - 2026-12-27
 
 First release. Open and close the edit modes of your UI and addons from one panel.

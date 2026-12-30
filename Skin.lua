@@ -106,6 +106,70 @@ function paint.button(button)
     skin.StateButtonLabel(button)
 end
 
+-- The "What's new" window that the LimoUI addons share. Whichever addon is first paints
+-- it, so this look is the same as theirs.
+local painted = setmetatable({}, { __mode = "k" })
+
+local function Once(frame)
+    if not frame or painted[frame] then
+        return false
+    end
+    painted[frame] = true
+    return true
+end
+
+local function NewLayer(parent)
+    local layer = CreateFrame("Frame", nil, parent)
+    layer:SetFrameLevel(parent:GetFrameLevel())
+    layer:SetAllPoints(parent)
+    return layer
+end
+
+local function PaintNewsStage(stage)
+    stage.Background:SetAlpha(0)
+    skin.FadeNineSlice(stage.NineSlice)
+    local pane = NewLayer(stage)
+    skin.Panel(pane, { noBg = true })
+    local fill = NewLayer(pane):CreateTexture(nil, "BACKGROUND", nil, -3)
+    fill:SetColorTexture(0, 0, 0, 0.28)
+    fill:SetAllPoints()
+    addon.WithAccent(function(r, g, b)
+        stage.Title:SetTextColor(r, g, b)
+    end)
+end
+
+-- Called each time the window is laid out. It keeps the standard look without EUI.
+function addon.SkinNews(window)
+    if not skin then
+        return
+    end
+    if Once(window) then
+        paint.window(window)
+    end
+    local stage = window.Stage
+    if Once(stage) then
+        PaintNewsStage(stage)
+        for _, button in ipairs({ stage.Back, stage.Next, window.Older, window.Newer }) do
+            paint.button(button)
+        end
+    end
+    -- What is new stays yellow. The same header can be another group in the next release.
+    for _, header in ipairs(window.headers) do
+        if not header.isNew then
+            header:SetTextColor(addon.GetAccent())
+        end
+    end
+    for _, list in ipairs({ window.rows, window.addonRows }) do
+        for _, row in ipairs(list) do
+            if Once(row) then
+                addon.WithAccent(function(r, g, b)
+                    row.Selected:SetColorTexture(r, g, b, 0.15)
+                end)
+            end
+        end
+    end
+end
+
 local function Style(kind, frame)
     table.insert(parts, { kind = kind, frame = frame })
     if skin then
