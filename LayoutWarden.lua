@@ -190,11 +190,6 @@ local function ApplySelected(panel, enabled)
     if reopenPanel then
         C_Timer.After(0.15, function()
             panel:Show()
-            local manager = _G.EditModeManagerFrame
-            if manager and manager.GetFrameLevel then
-                panel:SetFrameStrata(manager:GetFrameStrata())
-                panel:SetFrameLevel(manager:GetFrameLevel() + 10)
-            end
             panel:Raise()
             panel:Refresh()
         end)

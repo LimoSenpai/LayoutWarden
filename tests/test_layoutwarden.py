@@ -31,6 +31,7 @@ g.nsrtReady()
 check("Open opens all selected", g.blizzardOpen and g.exwindOpen and g.nsrtOpen)
 g.runTimers()
 check("the panel comes back after Blizzard's edit mode", panel.visible and status(c, "Blizzard Edit Mode") == "Open")
+check("on the highest layer, above the edit modes", panel.GetFrameStrata(panel) == "TOOLTIP")
 g.exwindOpen = False
 g.tick()
 check("closing Exwind elsewhere is noticed", status(c, "ExwindTools") == "Closed")

@@ -13,7 +13,7 @@ frames, timers, tickers, combat, reloads = {}, {}, {}, false, 0
 local methods, templates = {}, {}
 -- Methods that only change how things look. Anything else that is missing is an error.
 local COSMETIC = {}
-for name in ([[SetFrameLevel SetFrameStrata SetToplevel SetClampedToScreen EnableMouse SetMovable
+for name in ([[SetFrameLevel SetToplevel SetClampedToScreen EnableMouse SetMovable
     RegisterForDrag StartMoving StopMovingOrSizing SetAllPoints SetTexCoord SetHorizTile SetVertTile
     SetGradient SetDesaturated SetWordWrap SetJustifyV SetJustifyH SetAlpha Raise SetHighlightTexture LockHighlight UnlockHighlight]]):gmatch("%S+") do COSMETIC[name] = true end
 
@@ -49,7 +49,8 @@ function methods:ClearAllPoints() self.points = {} end
 function methods:SetPoint(p, ...) self.points[p] = { ... } end
 function methods:GetFrameLevel() return 1 end
 function methods:CreateAnimationGroup() return newObject("AnimationGroup", self) end
-function methods:GetFrameStrata() return "DIALOG" end
+function methods:SetFrameStrata(s) self.strata = s end
+function methods:GetFrameStrata() return self.strata or "DIALOG" end
 function methods:CreateTexture() return newObject("Texture", self) end
 function methods:CreateFontString() return newObject("FontString", self) end
 function methods:SetTexture(t) self.texture = t end
