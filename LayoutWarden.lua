@@ -22,6 +22,18 @@ local function IsAddonInstalled(addonNames)
     return false
 end
 
+-- An addon that is switched off in the AddOns list is installed, but can't be used.
+local function IsAddonEnabled(addonNames)
+    local character = UnitName("player")
+    for _, name in ipairs(addonNames) do
+        if C_AddOns.DoesAddOnExist(name)
+            and (C_AddOns.IsAddOnLoaded(name) or C_AddOns.GetAddOnEnableState(name, character) > 0) then
+            return true
+        end
+    end
+    return false
+end
+
 local function InitializeDatabase()
     local isNewUser = type(EditModeHubDB) ~= "table"
     EditModeHubDB = type(EditModeHubDB) == "table" and EditModeHubDB or {}
@@ -41,8 +53,8 @@ end
 -- Returns the text, its color (nil for the accent) and an explanation for the tooltip.
 local function GetStatus(card)
     local integration = card.integration
-    if not card.installed then
-        return "Not installed", DIM
+    if not card.usable then
+        return "Disabled", DIM, "Turned off in the game's AddOns list."
     end
     local issue = integration.getIssue and integration.getIssue()
     if issue then
@@ -57,7 +69,7 @@ end
 
 local function RefreshCard(card)
     local r, g, b = addon.GetAccent()
-    local selected = card.installed and addon.db.selected[card.integration.id] == true
+    local selected = card.usable and addon.db.selected[card.integration.id] == true
 
     card.selected = selected
     card.check:SetShown(selected)
@@ -81,7 +93,7 @@ end
 local function CreateCard(parent, integration)
     local card = CreateFrame("Button", nil, parent)
     card.integration = integration
-    card.installed = IsAddonInstalled(integration.addonNames)
+    card.usable = IsAddonEnabled(integration.addonNames)
     addon.AddBox(card, 0.28)
 
     card.name = card:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
@@ -94,7 +106,7 @@ local function CreateCard(parent, integration)
     local box = CreateFrame("Frame", nil, card)
     box:SetSize(14, 14)
     box:SetPoint("TOPRIGHT", -10, -9)
-    box:SetShown(card.installed)
+    box:SetShown(card.usable)
     addon.AddBox(box, 0.7)
     card.check = box:CreateTexture(nil, "OVERLAY")
     card.check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
@@ -102,7 +114,7 @@ local function CreateCard(parent, integration)
     card.check:SetSize(18, 18)
     card.check:SetPoint("CENTER")
 
-    if card.installed then
+    if card.usable then
         local hover = card:CreateTexture(nil, "HIGHLIGHT")
         hover:SetColorTexture(1, 1, 1, 0.08)
         hover:SetAllPoints()
@@ -121,6 +133,36 @@ local function CreateCard(parent, integration)
 end
 
 -------------------------------------------------------------------------------
+-- The addons you don't have, in a small window of their own
+-------------------------------------------------------------------------------
+
+local MORE_WIDTH, MORE_ROW = 240, 24
+
+local function CreateMoreWindow(panel, names)
+    local window = addon.CreateWindow("LayoutWardenMoreAddons", "More addons",
+        MORE_WIDTH, 61 + #names * (MORE_ROW + 4) + 8)
+    window:ClearAllPoints()
+    window:SetPoint("CENTER", panel)
+
+    local intro = window:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    intro:SetPoint("TOPLEFT", MARGIN, -37)
+    intro:SetText("Also works with these, if installed:")
+
+    window.rows = {}
+    for i, name in ipairs(names) do
+        local row = CreateFrame("Frame", nil, window)
+        row:SetPoint("TOPLEFT", MARGIN, -61 - (i - 1) * (MORE_ROW + 4))
+        row:SetSize(MORE_WIDTH - 2 * MARGIN, MORE_ROW)
+        addon.AddBox(row, 0.28)
+        row.name = row:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+        row.name:SetPoint("LEFT", 10, 0)
+        row.name:SetText(name)
+        window.rows[i] = row
+    end
+    return window
+end
+
+-------------------------------------------------------------------------------
 -- The window
 -------------------------------------------------------------------------------
 
@@ -128,6 +170,9 @@ end
 local function UpdateHeight(panel)
     local rows = math.ceil(#panel.cards / COLUMNS)
     local height = TOP + rows * (CARD_HEIGHT + GAP) + 4 + BUTTON_HEIGHT + MARGIN
+    if panel.moreButton then
+        height = height + BUTTON_HEIGHT + GAP
+    end
     if panel.message:IsShown() then
         height = height + panel.message:GetStringHeight() + 10
     end
@@ -154,15 +199,22 @@ local function ApplySelected(panel, enabled)
     local reopenPanel = false
     for _, card in ipairs(panel.cards) do
         local integration = card.integration
-        if card.installed and addon.db.selected[integration.id] then
+        if card.usable and addon.db.selected[integration.id] then
             count = count + 1
-            local ok, pendingOrError = integration.setMode(enabled)
+            -- An error in one addon must not keep the others from opening or closing.
+            -- It still goes to the game's error handler.
+            local ran, ok, pendingOrError = xpcall(integration.setMode, CallErrorHandler, enabled)
+            if not ran then
+                ok, pendingOrError = false,
+                    integration.name .. " could not be " .. (enabled and "opened." or "closed.")
+            end
             if not ok then
                 errors[#errors + 1] = pendingOrError
             elseif integration.id == "kira" and pendingOrError == "pending" then
                 requestedKira = true
             end
-            if ok and enabled and integration.reopenPanelAfterOpen then
+            -- After an error the panel may already be gone, and it has to show the message.
+            if (ok or not ran) and enabled and integration.reopenPanelAfterOpen then
                 reopenPanel = true
             end
         end
@@ -171,11 +223,6 @@ local function ApplySelected(panel, enabled)
     if reopenPanel then
         C_Timer.After(0.15, function()
             panel:Show()
-            local manager = _G.EditModeManagerFrame
-            if manager and manager.GetFrameLevel then
-                panel:SetFrameStrata(manager:GetFrameStrata())
-                panel:SetFrameLevel(manager:GetFrameLevel() + 10)
-            end
             panel:Raise()
             panel:Refresh()
         end)
@@ -197,14 +244,19 @@ local function CreatePanel()
     local panel = addon.CreateWindow("LayoutWardenPanel", "LayoutWarden",
         COLUMNS * (CARD_WIDTH + GAP) - GAP + 2 * MARGIN, 260)
 
-    -- What you can use comes first.
+    -- Addons you don't have get no card. What you can use comes first.
     panel.cards = {}
-    for _, installed in ipairs({ true, false }) do
-        for _, integration in ipairs(addon.Integrations) do
-            if IsAddonInstalled(integration.addonNames) == installed then
-                table.insert(panel.cards, CreateCard(panel, integration))
-            end
+    local unusable, missing = {}, {}
+    for _, integration in ipairs(addon.Integrations) do
+        if IsAddonInstalled(integration.addonNames) then
+            local card = CreateCard(panel, integration)
+            table.insert(card.usable and panel.cards or unusable, card)
+        else
+            table.insert(missing, integration.name)
         end
+    end
+    for _, card in ipairs(unusable) do
+        table.insert(panel.cards, card)
     end
 
     -- Names are never cut off, so a long one makes all cards wider.
@@ -220,15 +272,30 @@ local function CreatePanel()
         card:SetPoint("TOPLEFT", MARGIN + column * (width + GAP), -TOP - row * (CARD_HEIGHT + GAP))
     end
 
+    local bottom = MARGIN -- Of the Open and Close buttons
+    if #missing > 0 then
+        panel.moreButton = addon.CreateButton(panel, "More addons", function()
+            if not panel.moreWindow then
+                panel.moreWindow = CreateMoreWindow(panel, missing)
+                panel.moreWindow:Show()
+            else
+                panel.moreWindow:SetShown(not panel.moreWindow:IsShown())
+            end
+        end)
+        panel.moreButton:SetPoint("BOTTOMLEFT", MARGIN, MARGIN)
+        panel.moreButton:SetWidth(inner)
+        bottom = MARGIN + BUTTON_HEIGHT + GAP
+    end
+
     panel.openButton = addon.CreateButton(panel, "Open selected", function()
         ApplySelected(panel, true)
     end)
-    panel.openButton:SetPoint("BOTTOMLEFT", MARGIN, MARGIN)
+    panel.openButton:SetPoint("BOTTOMLEFT", MARGIN, bottom)
     panel.openButton:SetWidth(width)
     panel.closeButton = addon.CreateButton(panel, "Close selected", function()
         ApplySelected(panel, false)
     end)
-    panel.closeButton:SetPoint("BOTTOMRIGHT", -MARGIN, MARGIN)
+    panel.closeButton:SetPoint("BOTTOMRIGHT", -MARGIN, bottom)
     panel.closeButton:SetWidth(width)
 
     panel.message = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
@@ -256,6 +323,9 @@ local function CreatePanel()
     end)
     panel:SetScript("OnHide", function(self)
         self.ticker:Cancel()
+        if self.moreWindow then
+            self.moreWindow:Hide()
+        end
     end)
 
     SetMessage(panel, nil)

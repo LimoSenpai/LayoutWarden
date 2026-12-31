@@ -3,7 +3,7 @@
 ## IconTexture: Interface\AddOns\LayoutWarden\icon.tga
 ## Notes: Coordinate supported addon edit modes from one panel.
 ## Author: LayoutWarden
-## Version: 1.1.0
+## Version: 1.2.1
 ## Category: LimoUI Suit
 ## Category-enUS: LimoUI Suit
 ## X-Curse-Project-ID: 1907457

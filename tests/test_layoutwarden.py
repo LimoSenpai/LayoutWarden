@@ -14,9 +14,7 @@ check("the command opens the panel", panel.visible)
 check("Escape closes the panel", "LayoutWardenPanel" in list(g.UISpecialFrames.values()))
 check("an edit mode not used yet shows as Closed", [status(c, n) for n in ("Blizzard Edit Mode", "ExwindTools")] == ["Closed"] * 2)
 names = [card.name.text for card in c.cards()]
-check("installed addons come first", names == ["Blizzard Edit Mode", "ExwindTools", "Northern Sky Raid Tools", "EllesmereUI", "KiraUI-Plugin"], names)
-check("a missing addon says so and has no checkbox", status(c, "KiraUI-Plugin") == "Not installed" and not c.card("KiraUI-Plugin").check.parent.visible)
-check("a missing addon can't be selected", c.card("KiraUI-Plugin").scripts.OnClick is None and not c.card("KiraUI-Plugin").selected)
+check("addons you don't have are not listed", names == ["Blizzard Edit Mode", "ExwindTools", "Northern Sky Raid Tools"], names)
 check("names fit on their cards", all(k.name.GetStringWidth(k.name) + 44 <= k.w for k in c.cards()))
 last = c.cards()[-1]
 check("the last card ends above the buttons", -last.points.TOPLEFT[2] + last.h < panel.h - 14 - 22, panel.h)
@@ -33,6 +31,7 @@ g.nsrtReady()
 check("Open opens all selected", g.blizzardOpen and g.exwindOpen and g.nsrtOpen)
 g.runTimers()
 check("the panel comes back after Blizzard's edit mode", panel.visible and status(c, "Blizzard Edit Mode") == "Open")
+check("on the highest layer, above the edit modes", panel.GetFrameStrata(panel) == "TOOLTIP")
 g.exwindOpen = False
 g.tick()
 check("closing Exwind elsewhere is noticed", status(c, "ExwindTools") == "Closed")
@@ -95,7 +94,7 @@ g, panel = c.g, c.panel
 c.toggle()
 check("EllesmereUI gets the addon's name", g.skinName == "LayoutWarden")
 g.skin()
-check("EllesmereUI paints the window and buttons", g.skinned.Shell == 1 and g.skinned.Button == 3, dict(g.skinned.items()))
+check("EllesmereUI paints the window and buttons", g.skinned.Shell == 1 and g.skinned.Button == 4, dict(g.skinned.items()))
 check("the accent is EllesmereUI's", rgb(c.card("EllesmereUI").check.color) == [0, 1, 0.6])
 g.accent = c.lua.table(1, 0, 0)
 g.looksChanged()
@@ -148,6 +147,72 @@ c = Client(ellesmere=True)
 match = c.g.LimoUIPages.LayoutWarden.groups[1].options[2]
 match.set(False)
 check("the page stores the look setting and leaves the reload to LimoUI", match.reload and not match.get() and c.g.EditModeHubDB.matchEllesmere is False and c.g.popup is None)
+
+# An addon that is installed but switched off in the AddOns list
+c = Client('disabled.NorthernSkyRaidTools = true; NorthernSkyRaidTools = nil; EditModeHubDB = { selected = { ["northern-sky"] = true, exwind = true } }')
+c.toggle()
+nsrt = c.card("Northern Sky Raid Tools")
+check("a disabled addon says so and can't be selected", nsrt.status.text == "Disabled" and nsrt.scripts.OnClick is None and not nsrt.selected and not nsrt.check.parent.visible)
+check("it comes after the addons that can be used", c.cards()[-1].name.text == "Northern Sky Raid Tools")
+c.click(c.panel.openButton)
+check("opening skips it without a message", c.g.exwindOpen and not c.panel.message.visible)
+
+# One addon that errors
+c = Client('errors = {}; EditModeHubDB = { selected = { blizzard = true, exwind = true } } function ShowUIPanel() LayoutWardenPanel:Hide(); error("changed API") end')
+c.toggle()
+c.click(c.panel.openButton)
+c.g.runTimers()
+check("the others still open", c.g.exwindOpen)
+check("the panel names the one that failed", c.panel.visible and "Blizzard Edit Mode could not be opened." in c.panel.message.text)
+check("the error still reaches the error handler", "changed API" in c.g.errors[1])
+
+# The addons you don't have
+c = Client()
+c.toggle()
+c.click(c.panel.moreButton)
+more = c.panel.moreWindow
+names = [row.name.text for row in more.rows.values()]
+check("More addons lists what you don't have", more.visible and names == ["EllesmereUI", "KiraUI-Plugin", "BigWigs", "BlightfallHelper"], names)
+c.click(c.panel.moreButton)
+check("a second click closes it", not more.visible)
+c.click(c.panel.moreButton)
+c.toggle()
+check("closing the panel closes it too", not more.visible)
+c = Client("missing = {}", ellesmere=True)
+check("with every addon installed there is no button", c.panel.moreButton is None)
+
+# BigWigs and BlightfallHelper
+ADDONS = '''missing.BigWigs, missing.BlightfallHelper = nil, nil
+EditModeHubDB = { selected = { bigwigs = true, ["blightfall-helper"] = true } }
+local listeners, coreOn, parts = {}, false, {}
+BigWigsLoader = {
+    RegisterMessage = function(owner, event, f) assert(owner ~= BigWigsLoader); listeners[event] = f end,
+    SendMessage = function(_, event, part)
+        -- The anchors only listen while the core is on
+        if coreOn then anchorsOpen = event == "BigWigs_StartConfigureMode"; listeners[event](event, part) end
+    end,
+}
+C_AddOns.LoadAddOn = function(n) parts[n] = true; return true end
+BigWigs = { Enable = function() assert(parts.BigWigs_Core and parts.BigWigs_Plugins); coreOn = true end }
+BlightfallHelper = { db = { locked = true } }
+commands = {}
+SlashCmdList.BLIGHTFALLHELPER = function(msg) commands[#commands + 1] = msg; BlightfallHelper.db.locked = msg == "lock" end'''
+c = Client(ADDONS)
+g, panel = c.g, c.panel
+c.toggle()
+both = ("BigWigs", "BlightfallHelper")
+check("both start closed", [status(c, n) for n in both] == ["Closed"] * 2)
+c.click(panel.openButton)
+c.click(panel.openButton)
+g.tick()
+check("Open switches BigWigs on and unlocks both", g.anchorsOpen and [status(c, n) for n in both] == ["Open"] * 2)
+g.BigWigsLoader.SendMessage(None, "BigWigs_StopConfigureMode", "Bars")
+g.tick()
+check("locking one part of BigWigs leaves it open", status(c, "BigWigs") == "Open")
+g.anchorsOpen = True
+c.click(panel.closeButton)
+check("Close locks both", not g.anchorsOpen and [status(c, n) for n in both] == ["Closed"] * 2)
+check("BlightfallHelper gets each command once", list(g.commands.values()) == ["unlock", "lock"], list(g.commands.values()))
 
 # The shared "What's new" window
 c = Client()

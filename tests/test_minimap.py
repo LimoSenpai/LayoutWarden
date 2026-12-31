@@ -49,6 +49,14 @@ check("turned off stays off after a restart, but the button exists", not c.g.Lay
 c = Client('function GetMinimapShape() return "SQUARE" end EditModeHubDB = { minimap = { shown = true, angle = 45 } }')
 check("on a square minimap it sits in the corner", near(center(c.g.LayoutWardenMinimapButton), [75, 75]))
 
+# Another addon that collects minimap buttons into a window of its own
+c = Client()
+b = c.g.LayoutWardenMinimapButton
+b.parent = c.lua.eval('CreateFrame("Frame")')
+b.Fire(b, "OnEnter")
+b.Fire(b, "OnDragStart")
+check("a collected button offers no dragging", len(c.g.GameTooltip.lines) == 2 and b.scripts.OnUpdate is None)
+
 # EllesmereUI places minimap buttons itself
 c = Client("""relayouts = 0
 function _EBS_ManagesAddonButton() return true end

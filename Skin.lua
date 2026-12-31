@@ -225,7 +225,7 @@ function addon.CreateWindow(name, title, width, height)
     window:SetSize(width, height)
     window:SetPoint("CENTER")
     window:SetTitle(title)
-    window:SetFrameStrata("DIALOG")
+    window:SetFrameStrata("TOOLTIP") -- The highest, so edit modes don't cover it
     window:SetToplevel(true)
     window:SetClampedToScreen(true)
     window:EnableMouse(true)
