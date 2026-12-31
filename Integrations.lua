@@ -3,6 +3,52 @@ local _, addon = ...
 local kiraTogglePending = false
 local northernSkyWanted -- What to do once its UI has loaded; nil when not waiting
 
+local bigWigsConfiguring = false
+local bigWigsListener -- Set once BigWigs tells us about its configure mode
+
+-- BigWigs has no function that says whether its anchors are unlocked, so we follow
+-- the messages that lock and unlock them.
+local function ListenToBigWigs()
+    local loader = _G.BigWigsLoader
+    if bigWigsListener or type(loader) ~= "table" or type(loader.RegisterMessage) ~= "function" then
+        return bigWigsListener ~= nil
+    end
+    bigWigsListener = {}
+    loader.RegisterMessage(bigWigsListener, "BigWigs_StartConfigureMode", function()
+        bigWigsConfiguring = true
+    end)
+    loader.RegisterMessage(bigWigsListener, "BigWigs_StopConfigureMode", function(_, part)
+        if not part then -- With a name, only that part was locked
+            bigWigsConfiguring = false
+        end
+    end)
+    return true
+end
+
+-- The anchors only listen while BigWigs is switched on, which it usually isn't outside
+-- of bosses. This does what its own options window does.
+local function EnableBigWigs()
+    for _, name in ipairs({ "BigWigs_Core", "BigWigs_Plugins" }) do
+        local loaded, reason = C_AddOns.LoadAddOn(name)
+        if not loaded then
+            return false, "Could not load " .. name .. ": " .. tostring(reason)
+        end
+    end
+    local core = _G.BigWigs
+    if type(core) ~= "table" or type(core.Enable) ~= "function" then
+        return false, "BigWigs could not be switched on."
+    end
+    core:Enable()
+    return true
+end
+
+local function GetBlightfallHelper()
+    local helper = _G.BlightfallHelper
+    if type(helper) == "table" and type(helper.db) == "table" then
+        return helper
+    end
+end
+
 local function GetExwindUI()
     local tools = _G.ExwindTools
     local ui = type(tools) == "table" and tools.UI
@@ -221,6 +267,57 @@ addon.Integrations = {
                 return true, "pending"
             end
             return false, "The Northern Sky Raid Tools UI could not be loaded."
+        end,
+    },
+    {
+        id = "bigwigs",
+        name = "BigWigs",
+        addonNames = { "BigWigs" },
+        note = "Its edit mode unlocks the bar and message anchors.",
+        getMode = function()
+            if ListenToBigWigs() then
+                return bigWigsConfiguring
+            end
+        end,
+        setMode = function(enabled)
+            if not ListenToBigWigs() or type(_G.BigWigsLoader.SendMessage) ~= "function" then
+                return false, "BigWigs API is unavailable."
+            end
+            if bigWigsConfiguring == enabled then
+                return true
+            end
+            if enabled then
+                local ok, issue = EnableBigWigs()
+                if not ok then
+                    return false, issue
+                end
+            end
+            _G.BigWigsLoader:SendMessage(enabled and "BigWigs_StartConfigureMode" or "BigWigs_StopConfigureMode")
+            return true
+        end,
+    },
+    {
+        id = "blightfall-helper",
+        name = "BlightfallHelper",
+        addonNames = { "BlightfallHelper" },
+        note = "Its edit mode unlocks its display and shows a preview.",
+        getMode = function()
+            local helper = GetBlightfallHelper()
+            if helper then
+                return helper.db.locked == false
+            end
+        end,
+        setMode = function(enabled)
+            local helper = GetBlightfallHelper()
+            local command = SlashCmdList.BLIGHTFALLHELPER
+            if not helper or type(command) ~= "function" then
+                return false, "BlightfallHelper is not ready."
+            end
+            -- Locking also stops a running bar, so only when something has to change
+            if (helper.db.locked == false) ~= enabled then
+                command(enabled and "unlock" or "lock")
+            end
+            return true
         end,
     },
 }

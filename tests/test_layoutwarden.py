@@ -166,6 +166,39 @@ check("the others still open", c.g.exwindOpen)
 check("the panel names the one that failed", c.panel.visible and "Blizzard Edit Mode could not be opened." in c.panel.message.text)
 check("the error still reaches the error handler", "changed API" in c.g.errors[1])
 
+# BigWigs and BlightfallHelper
+ADDONS = '''missing.BigWigs, missing.BlightfallHelper = nil, nil
+EditModeHubDB = { selected = { bigwigs = true, ["blightfall-helper"] = true } }
+local listeners, coreOn, parts = {}, false, {}
+BigWigsLoader = {
+    RegisterMessage = function(owner, event, f) assert(owner ~= BigWigsLoader); listeners[event] = f end,
+    SendMessage = function(_, event, part)
+        -- The anchors only listen while the core is on
+        if coreOn then anchorsOpen = event == "BigWigs_StartConfigureMode"; listeners[event](event, part) end
+    end,
+}
+C_AddOns.LoadAddOn = function(n) parts[n] = true; return true end
+BigWigs = { Enable = function() assert(parts.BigWigs_Core and parts.BigWigs_Plugins); coreOn = true end }
+BlightfallHelper = { db = { locked = true } }
+commands = {}
+SlashCmdList.BLIGHTFALLHELPER = function(msg) commands[#commands + 1] = msg; BlightfallHelper.db.locked = msg == "lock" end'''
+c = Client(ADDONS)
+g, panel = c.g, c.panel
+c.toggle()
+both = ("BigWigs", "BlightfallHelper")
+check("both start closed", [status(c, n) for n in both] == ["Closed"] * 2)
+c.click(panel.openButton)
+c.click(panel.openButton)
+g.tick()
+check("Open switches BigWigs on and unlocks both", g.anchorsOpen and [status(c, n) for n in both] == ["Open"] * 2)
+g.BigWigsLoader.SendMessage(None, "BigWigs_StopConfigureMode", "Bars")
+g.tick()
+check("locking one part of BigWigs leaves it open", status(c, "BigWigs") == "Open")
+g.anchorsOpen = True
+c.click(panel.closeButton)
+check("Close locks both", not g.anchorsOpen and [status(c, n) for n in both] == ["Closed"] * 2)
+check("BlightfallHelper gets each command once", list(g.commands.values()) == ["unlock", "lock"], list(g.commands.values()))
+
 # The shared "What's new" window
 c = Client()
 c.g.runTimers()

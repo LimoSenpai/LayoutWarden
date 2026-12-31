@@ -133,7 +133,7 @@ C_ClassColor = { GetClassColor = function(c, tint)
 end }
 
 -- The addons that LayoutWarden controls
-missing = { ["KiraUI-Plugin"] = true }
+missing = { ["KiraUI-Plugin"] = true, BigWigs = true, BlightfallHelper = true }
 disabled = {}
 C_AddOns = { IsAddOnLoaded = function(n) return n == "Blizzard_EditMode" end, DoesAddOnExist = function(n) return not missing[n] end,
     GetAddOnEnableState = function(n, character) assert(character == "Tester"); return disabled[n] and 0 or 2 end }
