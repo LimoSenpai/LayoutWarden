@@ -11,9 +11,13 @@ local function IsPlacedByEllesmereUI()
     return _EBS_ManagesAddonButton ~= nil and _EBS_ManagesAddonButton(button)
 end
 
+-- Other addons may also have moved the button into a window of their own.
+local function CanDrag()
+    return button:GetParent() == Minimap and not IsPlacedByEllesmereUI()
+end
+
 local function UpdatePosition()
-    -- Other addons may also have moved the button into a window of their own.
-    if button:GetParent() ~= Minimap or IsPlacedByEllesmereUI() then
+    if not CanDrag() then
         return
     end
     local angle = math.rad(addon.db.minimap.angle)
@@ -45,7 +49,7 @@ local function StopDragging(self)
 end
 
 local function OnDragStart(self)
-    if IsPlacedByEllesmereUI() then
+    if not CanDrag() then
         return
     end
     GameTooltip:Hide()
@@ -75,7 +79,7 @@ local function OnEnter(self)
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
     GameTooltip:SetText("LayoutWarden", 1, 1, 1)
     addon.AddLauncherTooltip(GameTooltip)
-    if not IsPlacedByEllesmereUI() then
+    if CanDrag() then
         GameTooltip:AddLine("Drag: move this button")
     end
     GameTooltip:Show()

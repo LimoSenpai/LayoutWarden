@@ -4,6 +4,14 @@ Changes since the last release go under Unreleased and become the release notes.
 
 ## Unreleased
 
+Version 1.1.1.
+
+- An addon that is installed but turned off in the AddOns list shows as **Disabled**, not as "Status unknown", and can't be selected.
+- If one addon fails to open or close, the others still do, and the panel names the one that failed.
+- The open button on LayoutWarden's LimoUI page no longer closes a panel that is already open.
+- Without EllesmereUI, the LimoUI page no longer shows the **Match EllesmereUI** switch.
+- The minimap button's tooltip only offers dragging when the button can be dragged.
+
 ## 1.1.0 - 2026-12-30
 
 - With LimoUI installed, LayoutWarden's settings are a page in the LimoUI window, and the panel's **Settings** button and the minimap button's right click open it. Without LimoUI nothing changes.

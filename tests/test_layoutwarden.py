@@ -137,17 +137,38 @@ check("Settings on the panel never closes the LimoUI window", g.LimoUIWindow.vis
 c.click(g.LayoutWardenMinimapButton, "RightButton")
 check("a right-click on the minimap button toggles the page", not g.LimoUIWindow.visible)
 page = g.LimoUIPages.LayoutWarden
-minimap, match = page.groups[1].options[1], page.groups[1].options[2]
+options = [o.name for o in page.groups[1].options.values()]
+check("without EllesmereUI the page has no look switch", options == ["Show a minimap button", "What's new"], options)
+minimap = page.groups[1].options[1]
 minimap.set(False)
 check("the page turns the minimap button off", not minimap.get() and not g.LayoutWardenMinimapButton.visible)
-check("without EllesmereUI the look switch needs no reload", not match.reload)
 page.open()
 check("the page opens the panel", panel.visible)
+page.open()
+check("and leaves an open panel open", panel.visible)
 
 c = Client(ellesmere=True)
 match = c.g.LimoUIPages.LayoutWarden.groups[1].options[2]
 match.set(False)
 check("the page stores the look setting and leaves the reload to LimoUI", match.reload and not match.get() and c.g.EditModeHubDB.matchEllesmere is False and c.g.popup is None)
+
+# An addon that is installed but switched off in the AddOns list
+c = Client('disabled.NorthernSkyRaidTools = true; NorthernSkyRaidTools = nil; EditModeHubDB = { selected = { ["northern-sky"] = true, exwind = true } }')
+c.toggle()
+nsrt = c.card("Northern Sky Raid Tools")
+check("a disabled addon says so and can't be selected", nsrt.status.text == "Disabled" and nsrt.scripts.OnClick is None and not nsrt.selected and not nsrt.check.parent.visible)
+check("it comes after the addons that can be used", c.cards()[-2].name.text in ("Northern Sky Raid Tools", "KiraUI-Plugin"))
+c.click(c.panel.openButton)
+check("opening skips it without a message", c.g.exwindOpen and not c.panel.message.visible)
+
+# One addon that errors
+c = Client('errors = {}; EditModeHubDB = { selected = { blizzard = true, exwind = true } } function ShowUIPanel() LayoutWardenPanel:Hide(); error("changed API") end')
+c.toggle()
+c.click(c.panel.openButton)
+c.g.runTimers()
+check("the others still open", c.g.exwindOpen)
+check("the panel names the one that failed", c.panel.visible and "Blizzard Edit Mode could not be opened." in c.panel.message.text)
+check("the error still reaches the error handler", "changed API" in c.g.errors[1])
 
 # The shared "What's new" window
 c = Client()

@@ -98,9 +98,15 @@ function ReloadUI() reloads = reloads + 1 end
 SOUNDKIT = { IG_MAINMENU_OPTION_CHECKBOX_ON = 856 }
 function PlaySound(id) assert(id) end
 PixelUtil = { SetHeight = function(f, h) f:SetHeight(h) end, SetWidth = function(f, w) f:SetWidth(w) end }
--- WoW's xpcall passes arguments on. Here an error just stops the test.
-function xpcall(f, _, ...) return true, f(...) end
-function CallErrorHandler() end
+-- WoW's xpcall passes arguments on. Errors stop the test, unless it expects them
+-- and sets `errors` to a list that collects them.
+local plainXpcall = xpcall
+function xpcall(f, handler, ...)
+    if not errors then return true, f(...) end
+    local args, n = { ... }, select("#", ...)
+    return plainXpcall(function() return f(unpack(args, 1, n)) end, handler)
+end
+function CallErrorHandler(e) table.insert(errors, e) end
 C_Timer = {
     After = function(_, f) timers[#timers + 1] = f end,
     NewTicker = function(_, f)
@@ -127,7 +133,10 @@ end }
 
 -- The addons that LayoutWarden controls
 missing = { ["KiraUI-Plugin"] = true }
-C_AddOns = { IsAddOnLoaded = function(n) return n == "Blizzard_EditMode" end, DoesAddOnExist = function(n) return not missing[n] end }
+disabled = {}
+C_AddOns = { IsAddOnLoaded = function(n) return n == "Blizzard_EditMode" end, DoesAddOnExist = function(n) return not missing[n] end,
+    GetAddOnEnableState = function(n, character) assert(character == "Tester"); return disabled[n] and 0 or 2 end }
+function UnitName() return "Tester" end
 blizzardOpen, exwindOpen, unlocked, nsrtOpen = false, false, false, false
 EditModeManagerFrame = newObject("Frame")
 -- Like the game: no answer (nil) until an edit mode has been used

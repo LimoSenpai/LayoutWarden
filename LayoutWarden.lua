@@ -22,6 +22,18 @@ local function IsAddonInstalled(addonNames)
     return false
 end
 
+-- An addon that is switched off in the AddOns list is installed, but can't be used.
+local function IsAddonEnabled(addonNames)
+    local character = UnitName("player")
+    for _, name in ipairs(addonNames) do
+        if C_AddOns.DoesAddOnExist(name)
+            and (C_AddOns.IsAddOnLoaded(name) or C_AddOns.GetAddOnEnableState(name, character) > 0) then
+            return true
+        end
+    end
+    return false
+end
+
 local function InitializeDatabase()
     local isNewUser = type(EditModeHubDB) ~= "table"
     EditModeHubDB = type(EditModeHubDB) == "table" and EditModeHubDB or {}
@@ -44,6 +56,9 @@ local function GetStatus(card)
     if not card.installed then
         return "Not installed", DIM
     end
+    if not card.usable then
+        return "Disabled", DIM, "Turned off in the game's AddOns list."
+    end
     local issue = integration.getIssue and integration.getIssue()
     if issue then
         return "Not available", WARNING, issue
@@ -57,7 +72,7 @@ end
 
 local function RefreshCard(card)
     local r, g, b = addon.GetAccent()
-    local selected = card.installed and addon.db.selected[card.integration.id] == true
+    local selected = card.usable and addon.db.selected[card.integration.id] == true
 
     card.selected = selected
     card.check:SetShown(selected)
@@ -82,6 +97,7 @@ local function CreateCard(parent, integration)
     local card = CreateFrame("Button", nil, parent)
     card.integration = integration
     card.installed = IsAddonInstalled(integration.addonNames)
+    card.usable = card.installed and IsAddonEnabled(integration.addonNames)
     addon.AddBox(card, 0.28)
 
     card.name = card:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
@@ -94,7 +110,7 @@ local function CreateCard(parent, integration)
     local box = CreateFrame("Frame", nil, card)
     box:SetSize(14, 14)
     box:SetPoint("TOPRIGHT", -10, -9)
-    box:SetShown(card.installed)
+    box:SetShown(card.usable)
     addon.AddBox(box, 0.7)
     card.check = box:CreateTexture(nil, "OVERLAY")
     card.check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
@@ -102,7 +118,7 @@ local function CreateCard(parent, integration)
     card.check:SetSize(18, 18)
     card.check:SetPoint("CENTER")
 
-    if card.installed then
+    if card.usable then
         local hover = card:CreateTexture(nil, "HIGHLIGHT")
         hover:SetColorTexture(1, 1, 1, 0.08)
         hover:SetAllPoints()
@@ -154,15 +170,22 @@ local function ApplySelected(panel, enabled)
     local reopenPanel = false
     for _, card in ipairs(panel.cards) do
         local integration = card.integration
-        if card.installed and addon.db.selected[integration.id] then
+        if card.usable and addon.db.selected[integration.id] then
             count = count + 1
-            local ok, pendingOrError = integration.setMode(enabled)
+            -- An error in one addon must not keep the others from opening or closing.
+            -- It still goes to the game's error handler.
+            local ran, ok, pendingOrError = xpcall(integration.setMode, CallErrorHandler, enabled)
+            if not ran then
+                ok, pendingOrError = false,
+                    integration.name .. " could not be " .. (enabled and "opened." or "closed.")
+            end
             if not ok then
                 errors[#errors + 1] = pendingOrError
             elseif integration.id == "kira" and pendingOrError == "pending" then
                 requestedKira = true
             end
-            if ok and enabled and integration.reopenPanelAfterOpen then
+            -- After an error the panel may already be gone, and it has to show the message.
+            if (ok or not ran) and enabled and integration.reopenPanelAfterOpen then
                 reopenPanel = true
             end
         end
@@ -199,12 +222,13 @@ local function CreatePanel()
 
     -- What you can use comes first.
     panel.cards = {}
-    for _, installed in ipairs({ true, false }) do
-        for _, integration in ipairs(addon.Integrations) do
-            if IsAddonInstalled(integration.addonNames) == installed then
-                table.insert(panel.cards, CreateCard(panel, integration))
-            end
-        end
+    local unusable = {}
+    for _, integration in ipairs(addon.Integrations) do
+        local card = CreateCard(panel, integration)
+        table.insert(card.usable and panel.cards or unusable, card)
+    end
+    for _, card in ipairs(unusable) do
+        table.insert(panel.cards, card)
     end
 
     -- Names are never cut off, so a long one makes all cards wider.
@@ -265,9 +289,18 @@ local function CreatePanel()
     return panel
 end
 
-function addon.TogglePanel()
+function addon.ShowPanel()
     SetMessage(addon.panel, nil) -- An old message no longer applies
-    addon.panel:SetShown(not addon.panel:IsShown())
+    addon.panel:Show()
+    addon.panel:Raise()
+end
+
+function addon.TogglePanel()
+    if addon.panel:IsShown() then
+        addon.panel:Hide()
+    else
+        addon.ShowPanel()
+    end
 end
 
 local eventFrame = CreateFrame("Frame")
