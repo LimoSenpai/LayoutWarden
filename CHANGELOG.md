@@ -4,8 +4,9 @@ Changes since the last release go under Unreleased and become the release notes.
 
 ## Unreleased
 
-Version 1.2.0.
+Version 1.2.1.
 
+- A **More addons** button on the panel lists the supported addons you don't have.
 - New: BigWigs (its bar and message anchors) and BlightfallHelper can be opened and closed.
 - The panel and its settings window are on the highest layer, so edit modes don't cover them.
 - Addons you don't have are no longer listed in the panel. They used to show as "Not installed".

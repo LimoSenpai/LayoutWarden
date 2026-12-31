@@ -94,7 +94,7 @@ g, panel = c.g, c.panel
 c.toggle()
 check("EllesmereUI gets the addon's name", g.skinName == "LayoutWarden")
 g.skin()
-check("EllesmereUI paints the window and buttons", g.skinned.Shell == 1 and g.skinned.Button == 3, dict(g.skinned.items()))
+check("EllesmereUI paints the window and buttons", g.skinned.Shell == 1 and g.skinned.Button == 4, dict(g.skinned.items()))
 check("the accent is EllesmereUI's", rgb(c.card("EllesmereUI").check.color) == [0, 1, 0.6])
 g.accent = c.lua.table(1, 0, 0)
 g.looksChanged()
@@ -165,6 +165,21 @@ c.g.runTimers()
 check("the others still open", c.g.exwindOpen)
 check("the panel names the one that failed", c.panel.visible and "Blizzard Edit Mode could not be opened." in c.panel.message.text)
 check("the error still reaches the error handler", "changed API" in c.g.errors[1])
+
+# The addons you don't have
+c = Client()
+c.toggle()
+c.click(c.panel.moreButton)
+more = c.panel.moreWindow
+names = [row.name.text for row in more.rows.values()]
+check("More addons lists what you don't have", more.visible and names == ["EllesmereUI", "KiraUI-Plugin", "BigWigs", "BlightfallHelper"], names)
+c.click(c.panel.moreButton)
+check("a second click closes it", not more.visible)
+c.click(c.panel.moreButton)
+c.toggle()
+check("closing the panel closes it too", not more.visible)
+c = Client("missing = {}", ellesmere=True)
+check("with every addon installed there is no button", c.panel.moreButton is None)
 
 # BigWigs and BlightfallHelper
 ADDONS = '''missing.BigWigs, missing.BlightfallHelper = nil, nil

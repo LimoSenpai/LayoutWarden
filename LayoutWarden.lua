@@ -133,6 +133,36 @@ local function CreateCard(parent, integration)
 end
 
 -------------------------------------------------------------------------------
+-- The addons you don't have, in a small window of their own
+-------------------------------------------------------------------------------
+
+local MORE_WIDTH, MORE_ROW = 240, 24
+
+local function CreateMoreWindow(panel, names)
+    local window = addon.CreateWindow("LayoutWardenMoreAddons", "More addons",
+        MORE_WIDTH, 61 + #names * (MORE_ROW + 4) + 8)
+    window:ClearAllPoints()
+    window:SetPoint("CENTER", panel)
+
+    local intro = window:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    intro:SetPoint("TOPLEFT", MARGIN, -37)
+    intro:SetText("Also works with these, if installed:")
+
+    window.rows = {}
+    for i, name in ipairs(names) do
+        local row = CreateFrame("Frame", nil, window)
+        row:SetPoint("TOPLEFT", MARGIN, -61 - (i - 1) * (MORE_ROW + 4))
+        row:SetSize(MORE_WIDTH - 2 * MARGIN, MORE_ROW)
+        addon.AddBox(row, 0.28)
+        row.name = row:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+        row.name:SetPoint("LEFT", 10, 0)
+        row.name:SetText(name)
+        window.rows[i] = row
+    end
+    return window
+end
+
+-------------------------------------------------------------------------------
 -- The window
 -------------------------------------------------------------------------------
 
@@ -140,6 +170,9 @@ end
 local function UpdateHeight(panel)
     local rows = math.ceil(#panel.cards / COLUMNS)
     local height = TOP + rows * (CARD_HEIGHT + GAP) + 4 + BUTTON_HEIGHT + MARGIN
+    if panel.moreButton then
+        height = height + BUTTON_HEIGHT + GAP
+    end
     if panel.message:IsShown() then
         height = height + panel.message:GetStringHeight() + 10
     end
@@ -213,11 +246,13 @@ local function CreatePanel()
 
     -- Addons you don't have get no card. What you can use comes first.
     panel.cards = {}
-    local unusable = {}
+    local unusable, missing = {}, {}
     for _, integration in ipairs(addon.Integrations) do
         if IsAddonInstalled(integration.addonNames) then
             local card = CreateCard(panel, integration)
             table.insert(card.usable and panel.cards or unusable, card)
+        else
+            table.insert(missing, integration.name)
         end
     end
     for _, card in ipairs(unusable) do
@@ -237,15 +272,30 @@ local function CreatePanel()
         card:SetPoint("TOPLEFT", MARGIN + column * (width + GAP), -TOP - row * (CARD_HEIGHT + GAP))
     end
 
+    local bottom = MARGIN -- Of the Open and Close buttons
+    if #missing > 0 then
+        panel.moreButton = addon.CreateButton(panel, "More addons", function()
+            if not panel.moreWindow then
+                panel.moreWindow = CreateMoreWindow(panel, missing)
+                panel.moreWindow:Show()
+            else
+                panel.moreWindow:SetShown(not panel.moreWindow:IsShown())
+            end
+        end)
+        panel.moreButton:SetPoint("BOTTOMLEFT", MARGIN, MARGIN)
+        panel.moreButton:SetWidth(inner)
+        bottom = MARGIN + BUTTON_HEIGHT + GAP
+    end
+
     panel.openButton = addon.CreateButton(panel, "Open selected", function()
         ApplySelected(panel, true)
     end)
-    panel.openButton:SetPoint("BOTTOMLEFT", MARGIN, MARGIN)
+    panel.openButton:SetPoint("BOTTOMLEFT", MARGIN, bottom)
     panel.openButton:SetWidth(width)
     panel.closeButton = addon.CreateButton(panel, "Close selected", function()
         ApplySelected(panel, false)
     end)
-    panel.closeButton:SetPoint("BOTTOMRIGHT", -MARGIN, MARGIN)
+    panel.closeButton:SetPoint("BOTTOMRIGHT", -MARGIN, bottom)
     panel.closeButton:SetWidth(width)
 
     panel.message = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
@@ -273,6 +323,9 @@ local function CreatePanel()
     end)
     panel:SetScript("OnHide", function(self)
         self.ticker:Cancel()
+        if self.moreWindow then
+            self.moreWindow:Hide()
+        end
     end)
 
     SetMessage(panel, nil)
