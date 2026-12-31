@@ -14,9 +14,7 @@ check("the command opens the panel", panel.visible)
 check("Escape closes the panel", "LayoutWardenPanel" in list(g.UISpecialFrames.values()))
 check("an edit mode not used yet shows as Closed", [status(c, n) for n in ("Blizzard Edit Mode", "ExwindTools")] == ["Closed"] * 2)
 names = [card.name.text for card in c.cards()]
-check("installed addons come first", names == ["Blizzard Edit Mode", "ExwindTools", "Northern Sky Raid Tools", "EllesmereUI", "KiraUI-Plugin"], names)
-check("a missing addon says so and has no checkbox", status(c, "KiraUI-Plugin") == "Not installed" and not c.card("KiraUI-Plugin").check.parent.visible)
-check("a missing addon can't be selected", c.card("KiraUI-Plugin").scripts.OnClick is None and not c.card("KiraUI-Plugin").selected)
+check("addons you don't have are not listed", names == ["Blizzard Edit Mode", "ExwindTools", "Northern Sky Raid Tools"], names)
 check("names fit on their cards", all(k.name.GetStringWidth(k.name) + 44 <= k.w for k in c.cards()))
 last = c.cards()[-1]
 check("the last card ends above the buttons", -last.points.TOPLEFT[2] + last.h < panel.h - 14 - 22, panel.h)
@@ -154,7 +152,7 @@ c = Client('disabled.NorthernSkyRaidTools = true; NorthernSkyRaidTools = nil; Ed
 c.toggle()
 nsrt = c.card("Northern Sky Raid Tools")
 check("a disabled addon says so and can't be selected", nsrt.status.text == "Disabled" and nsrt.scripts.OnClick is None and not nsrt.selected and not nsrt.check.parent.visible)
-check("it comes after the addons that can be used", c.cards()[-2].name.text in ("Northern Sky Raid Tools", "KiraUI-Plugin"))
+check("it comes after the addons that can be used", c.cards()[-1].name.text == "Northern Sky Raid Tools")
 c.click(c.panel.openButton)
 check("opening skips it without a message", c.g.exwindOpen and not c.panel.message.visible)
 

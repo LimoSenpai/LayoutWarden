@@ -53,9 +53,6 @@ end
 -- Returns the text, its color (nil for the accent) and an explanation for the tooltip.
 local function GetStatus(card)
     local integration = card.integration
-    if not card.installed then
-        return "Not installed", DIM
-    end
     if not card.usable then
         return "Disabled", DIM, "Turned off in the game's AddOns list."
     end
@@ -96,8 +93,7 @@ end
 local function CreateCard(parent, integration)
     local card = CreateFrame("Button", nil, parent)
     card.integration = integration
-    card.installed = IsAddonInstalled(integration.addonNames)
-    card.usable = card.installed and IsAddonEnabled(integration.addonNames)
+    card.usable = IsAddonEnabled(integration.addonNames)
     addon.AddBox(card, 0.28)
 
     card.name = card:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
@@ -220,12 +216,14 @@ local function CreatePanel()
     local panel = addon.CreateWindow("LayoutWardenPanel", "LayoutWarden",
         COLUMNS * (CARD_WIDTH + GAP) - GAP + 2 * MARGIN, 260)
 
-    -- What you can use comes first.
+    -- Addons you don't have get no card. What you can use comes first.
     panel.cards = {}
     local unusable = {}
     for _, integration in ipairs(addon.Integrations) do
-        local card = CreateCard(panel, integration)
-        table.insert(card.usable and panel.cards or unusable, card)
+        if IsAddonInstalled(integration.addonNames) then
+            local card = CreateCard(panel, integration)
+            table.insert(card.usable and panel.cards or unusable, card)
+        end
     end
     for _, card in ipairs(unusable) do
         table.insert(panel.cards, card)

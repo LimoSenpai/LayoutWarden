@@ -4,8 +4,9 @@ Changes since the last release go under Unreleased and become the release notes.
 
 ## Unreleased
 
-Version 1.1.1.
+Version 1.1.2.
 
+- Addons you don't have are no longer listed in the panel. They used to show as "Not installed".
 - An addon that is installed but turned off in the AddOns list shows as **Disabled**, not as "Status unknown", and can't be selected.
 - If one addon fails to open or close, the others still do, and the panel names the one that failed.
 - The minimap button's tooltip only offers dragging when the button can be dragged.
