@@ -289,18 +289,9 @@ local function CreatePanel()
     return panel
 end
 
-function addon.ShowPanel()
-    SetMessage(addon.panel, nil) -- An old message no longer applies
-    addon.panel:Show()
-    addon.panel:Raise()
-end
-
 function addon.TogglePanel()
-    if addon.panel:IsShown() then
-        addon.panel:Hide()
-    else
-        addon.ShowPanel()
-    end
+    SetMessage(addon.panel, nil) -- An old message no longer applies
+    addon.panel:SetShown(not addon.panel:IsShown())
 end
 
 local eventFrame = CreateFrame("Frame")

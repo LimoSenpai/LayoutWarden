@@ -137,15 +137,12 @@ check("Settings on the panel never closes the LimoUI window", g.LimoUIWindow.vis
 c.click(g.LayoutWardenMinimapButton, "RightButton")
 check("a right-click on the minimap button toggles the page", not g.LimoUIWindow.visible)
 page = g.LimoUIPages.LayoutWarden
-options = [o.name for o in page.groups[1].options.values()]
-check("without EllesmereUI the page has no look switch", options == ["Show a minimap button", "What's new"], options)
-minimap = page.groups[1].options[1]
+minimap, match = page.groups[1].options[1], page.groups[1].options[2]
 minimap.set(False)
 check("the page turns the minimap button off", not minimap.get() and not g.LayoutWardenMinimapButton.visible)
+check("without EllesmereUI the look switch needs no reload", not match.reload)
 page.open()
 check("the page opens the panel", panel.visible)
-page.open()
-check("and leaves an open panel open", panel.visible)
 
 c = Client(ellesmere=True)
 match = c.g.LimoUIPages.LayoutWarden.groups[1].options[2]

@@ -39,7 +39,7 @@ local canMatch = addon.CanMatchEllesmere()
 LimoUIPages = LimoUIPages or {}
 LimoUIPages.LayoutWarden = {
     open = function()
-        addon.ShowPanel()
+        addon.TogglePanel()
     end,
     groups = {
         { title = "Options", options = {
@@ -50,22 +50,20 @@ LimoUIPages.LayoutWarden = {
                 end,
                 set = SetMinimapButtonShown,
             },
+            {
+                type = "switch", name = MATCH_NAME,
+                tooltip = canMatch and "Turn this off to give LayoutWarden the game's standard look. Needs a reload."
+                    or "EllesmereUI is not installed, so LayoutWarden has the game's standard look.",
+                reload = canMatch, -- LimoUI then offers the reload
+                get = IsMatching,
+                set = function(on)
+                    addon.db.matchEllesmere = on
+                end,
+            },
             { type = "button", name = NEWS_NAME, text = NEWS_BUTTON, onClick = ShowNews },
         } },
     },
 }
-
-if canMatch then
-    table.insert(LimoUIPages.LayoutWarden.groups[1].options, 2, {
-        type = "switch", name = MATCH_NAME,
-        tooltip = "Turn this off to give LayoutWarden the game's standard look. Needs a reload.",
-        reload = true, -- LimoUI then offers the reload
-        get = IsMatching,
-        set = function(on)
-            addon.db.matchEllesmere = on
-        end,
-    })
-end
 
 -- One setting per row: the name at the left, its control at the right
 local function AddRow(index, name)
